@@ -1,5 +1,5 @@
 {
-  "updated_at": 1796007938,
+  "updated_at": 1796094450,
   "source": "coh3stats_open_data_matches",
   "mode": "2v2",
   "methodology": "full_history_elo_avg_axis_allies_both_br_min10_total_games_active_only_top32",
@@ -96,15 +96,15 @@
         "axis",
         "allies"
       ],
-      "avg_elo": 1374.8,
+      "avg_elo": 1383.3,
       "axis_elo": 1484,
-      "allies_elo": 1266,
-      "wins": 23,
-      "losses": 13,
-      "total": 36,
-      "ratio": 64,
+      "allies_elo": 1283,
+      "wins": 24,
+      "losses": 14,
+      "total": 38,
+      "ratio": 63,
       "streak": 1,
-      "last_match_date": 1795561305,
+      "last_match_date": 1796080298,
       "veteranos_count": 2,
       "has_veterano": true,
       "all_veteranos": true,
@@ -216,6 +216,57 @@
       "br_rank": 4
     },
     {
+      "pair_key": "55693_79327",
+      "team_ids": {
+        "axis": "axis_55693_79327",
+        "allies": "allies_55693_79327"
+      },
+      "players": [
+        {
+          "profile_id": 55693,
+          "steam_id": "76561197996817129",
+          "alias": "Alface aka BinhoBiceps",
+          "current_alias": "BinhoBiceps",
+          "country": "br",
+          "is_expat": false,
+          "is_veterano": true,
+          "smurf_of": "",
+          "is_smurf": false
+        },
+        {
+          "profile_id": 79327,
+          "steam_id": "76561197963172584",
+          "alias": "Chacineiro",
+          "current_alias": "Chacineiro",
+          "country": "br",
+          "is_expat": false,
+          "is_veterano": true,
+          "smurf_of": "",
+          "is_smurf": false
+        }
+      ],
+      "sides": [
+        "axis",
+        "allies"
+      ],
+      "avg_elo": 1330.0,
+      "axis_elo": 1329,
+      "allies_elo": 1330,
+      "wins": 99,
+      "losses": 94,
+      "total": 193,
+      "ratio": 51,
+      "streak": 1,
+      "last_match_date": 1796075543,
+      "veteranos_count": 2,
+      "has_veterano": true,
+      "all_veteranos": true,
+      "has_smurf": false,
+      "inactive_fallback": false,
+      "coh3stats_url": "https://coh3stats.com/players/55693",
+      "br_rank": 5
+    },
+    {
       "pair_key": "691_32922",
       "team_ids": {
         "axis": "axis_691_32922",
@@ -264,57 +315,6 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/32922",
-      "br_rank": 5
-    },
-    {
-      "pair_key": "55693_79327",
-      "team_ids": {
-        "axis": "axis_55693_79327",
-        "allies": "allies_55693_79327"
-      },
-      "players": [
-        {
-          "profile_id": 55693,
-          "steam_id": "76561197996817129",
-          "alias": "Alface aka BinhoBiceps",
-          "current_alias": "BinhoBiceps",
-          "country": "br",
-          "is_expat": false,
-          "is_veterano": true,
-          "smurf_of": "",
-          "is_smurf": false
-        },
-        {
-          "profile_id": 79327,
-          "steam_id": "76561197963172584",
-          "alias": "Chacineiro",
-          "current_alias": "Chacineiro",
-          "country": "br",
-          "is_expat": false,
-          "is_veterano": true,
-          "smurf_of": "",
-          "is_smurf": false
-        }
-      ],
-      "sides": [
-        "axis",
-        "allies"
-      ],
-      "avg_elo": 1324.8,
-      "axis_elo": 1319,
-      "allies_elo": 1330,
-      "wins": 96,
-      "losses": 92,
-      "total": 188,
-      "ratio": 51,
-      "streak": 3,
-      "last_match_date": 1795473750,
-      "veteranos_count": 2,
-      "has_veterano": true,
-      "all_veteranos": true,
-      "has_smurf": false,
-      "inactive_fallback": false,
-      "coh3stats_url": "https://coh3stats.com/players/55693",
       "br_rank": 6
     },
     {
@@ -369,57 +369,6 @@
       "br_rank": 7
     },
     {
-      "pair_key": "6557_900358",
-      "team_ids": {
-        "axis": "axis_6557_900358",
-        "allies": "allies_6557_900358"
-      },
-      "players": [
-        {
-          "profile_id": 6557,
-          "steam_id": "76561198135142137",
-          "alias": "Dragoness",
-          "current_alias": "Dragoness",
-          "country": "br",
-          "is_expat": false,
-          "is_veterano": true,
-          "smurf_of": "",
-          "is_smurf": false
-        },
-        {
-          "profile_id": 900358,
-          "steam_id": "76561198070545853",
-          "alias": "Margheriti",
-          "current_alias": "Margheriti",
-          "country": "br",
-          "is_expat": false,
-          "is_veterano": true,
-          "smurf_of": "",
-          "is_smurf": false
-        }
-      ],
-      "sides": [
-        "axis",
-        "allies"
-      ],
-      "avg_elo": 1296.8,
-      "axis_elo": 1316,
-      "allies_elo": 1278,
-      "wins": 209,
-      "losses": 161,
-      "total": 370,
-      "ratio": 56,
-      "streak": -1,
-      "last_match_date": 1796001788,
-      "veteranos_count": 2,
-      "has_veterano": true,
-      "all_veteranos": true,
-      "has_smurf": false,
-      "inactive_fallback": false,
-      "coh3stats_url": "https://coh3stats.com/players/6557",
-      "br_rank": 8
-    },
-    {
       "pair_key": "55693_1114404",
       "team_ids": {
         "axis": "axis_55693_1114404",
@@ -468,7 +417,7 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/55693",
-      "br_rank": 9
+      "br_rank": 8
     },
     {
       "pair_key": "2583_890394",
@@ -519,6 +468,57 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/2583",
+      "br_rank": 9
+    },
+    {
+      "pair_key": "6557_900358",
+      "team_ids": {
+        "axis": "axis_6557_900358",
+        "allies": "allies_6557_900358"
+      },
+      "players": [
+        {
+          "profile_id": 6557,
+          "steam_id": "76561198135142137",
+          "alias": "Dragoness",
+          "current_alias": "Dragoness",
+          "country": "br",
+          "is_expat": false,
+          "is_veterano": true,
+          "smurf_of": "",
+          "is_smurf": false
+        },
+        {
+          "profile_id": 900358,
+          "steam_id": "76561198070545853",
+          "alias": "Margheriti",
+          "current_alias": "Margheriti",
+          "country": "br",
+          "is_expat": false,
+          "is_veterano": true,
+          "smurf_of": "",
+          "is_smurf": false
+        }
+      ],
+      "sides": [
+        "axis",
+        "allies"
+      ],
+      "avg_elo": 1292.5,
+      "axis_elo": 1307,
+      "allies_elo": 1278,
+      "wins": 210,
+      "losses": 162,
+      "total": 372,
+      "ratio": 56,
+      "streak": -1,
+      "last_match_date": 1796089879,
+      "veteranos_count": 2,
+      "has_veterano": true,
+      "all_veteranos": true,
+      "has_smurf": false,
+      "inactive_fallback": false,
+      "coh3stats_url": "https://coh3stats.com/players/6557",
       "br_rank": 10
     },
     {
@@ -657,15 +657,15 @@
         "axis",
         "allies"
       ],
-      "avg_elo": 1266.6,
+      "avg_elo": 1272.1,
       "axis_elo": 1198,
-      "allies_elo": 1335,
-      "wins": 40,
+      "allies_elo": 1346,
+      "wins": 41,
       "losses": 40,
-      "total": 80,
-      "ratio": 50,
-      "streak": 2,
-      "last_match_date": 1795749091,
+      "total": 81,
+      "ratio": 51,
+      "streak": 3,
+      "last_match_date": 1796008937,
       "veteranos_count": 2,
       "has_veterano": true,
       "all_veteranos": true,
@@ -1081,6 +1081,57 @@
       "br_rank": 21
     },
     {
+      "pair_key": "559962_1005730",
+      "team_ids": {
+        "axis": "axis_559962_1005730",
+        "allies": "allies_559962_1005730"
+      },
+      "players": [
+        {
+          "profile_id": 1005730,
+          "steam_id": "76561199791811246",
+          "alias": "arc",
+          "current_alias": "World Economic Forum: 2023!",
+          "country": "br",
+          "is_expat": false,
+          "is_veterano": true,
+          "smurf_of": "",
+          "is_smurf": false
+        },
+        {
+          "profile_id": 559962,
+          "steam_id": "76561198062871244",
+          "alias": "Gabe",
+          "current_alias": "É o Gabe",
+          "country": "br",
+          "is_expat": false,
+          "is_veterano": true,
+          "smurf_of": "",
+          "is_smurf": false
+        }
+      ],
+      "sides": [
+        "axis",
+        "allies"
+      ],
+      "avg_elo": 1212.4,
+      "axis_elo": 1177,
+      "allies_elo": 1248,
+      "wins": 82,
+      "losses": 69,
+      "total": 151,
+      "ratio": 54,
+      "streak": 2,
+      "last_match_date": 1796058622,
+      "veteranos_count": 2,
+      "has_veterano": true,
+      "all_veteranos": true,
+      "has_smurf": false,
+      "inactive_fallback": false,
+      "coh3stats_url": "https://coh3stats.com/players/1005730",
+      "br_rank": 22
+    },
+    {
       "pair_key": "16867_55693",
       "team_ids": {
         "axis": "axis_16867_55693",
@@ -1129,7 +1180,109 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/55693",
-      "br_rank": 22
+      "br_rank": 23
+    },
+    {
+      "pair_key": "4517_624624",
+      "team_ids": {
+        "axis": "axis_4517_624624",
+        "allies": "allies_4517_624624"
+      },
+      "players": [
+        {
+          "profile_id": 624624,
+          "steam_id": "76561198072467801",
+          "alias": "Filho Brasil",
+          "current_alias": "Filho Brasil",
+          "country": "br",
+          "is_expat": false,
+          "is_veterano": false,
+          "smurf_of": "",
+          "is_smurf": false
+        },
+        {
+          "profile_id": 4517,
+          "steam_id": "76561198033317439",
+          "alias": "The Collector",
+          "current_alias": "The Collector",
+          "country": "br",
+          "is_expat": false,
+          "is_veterano": false,
+          "smurf_of": "",
+          "is_smurf": false
+        }
+      ],
+      "sides": [
+        "axis",
+        "allies"
+      ],
+      "avg_elo": 1207.5,
+      "axis_elo": 1238,
+      "allies_elo": 1177,
+      "wins": 931,
+      "losses": 881,
+      "total": 1812,
+      "ratio": 51,
+      "streak": 4,
+      "last_match_date": 1796092127,
+      "veteranos_count": 0,
+      "has_veterano": false,
+      "all_veteranos": false,
+      "has_smurf": false,
+      "inactive_fallback": false,
+      "coh3stats_url": "https://coh3stats.com/players/624624",
+      "br_rank": 24
+    },
+    {
+      "pair_key": "26910_55693",
+      "team_ids": {
+        "axis": "axis_26910_55693",
+        "allies": "allies_26910_55693"
+      },
+      "players": [
+        {
+          "profile_id": 55693,
+          "steam_id": "76561197996817129",
+          "alias": "Alface aka BinhoBiceps",
+          "current_alias": "BinhoBiceps",
+          "country": "br",
+          "is_expat": false,
+          "is_veterano": true,
+          "smurf_of": "",
+          "is_smurf": false
+        },
+        {
+          "profile_id": 26910,
+          "steam_id": "76561197963741792",
+          "alias": "nigo_BR ᵀᴹ",
+          "current_alias": "nigo_BR ᵀᴹ",
+          "country": "br",
+          "is_expat": false,
+          "is_veterano": true,
+          "smurf_of": "",
+          "is_smurf": false
+        }
+      ],
+      "sides": [
+        "axis",
+        "allies"
+      ],
+      "avg_elo": 1197.4,
+      "axis_elo": 1269,
+      "allies_elo": 1126,
+      "wins": 37,
+      "losses": 42,
+      "total": 79,
+      "ratio": 47,
+      "streak": 2,
+      "last_match_date": 1796013108,
+      "veteranos_count": 2,
+      "has_veterano": true,
+      "all_veteranos": true,
+      "has_smurf": false,
+      "inactive_fallback": false,
+      "coh3stats_url": "https://coh3stats.com/players/55693",
+      "br_rank": 25
     },
     {
       "pair_key": "153969_1022333",
@@ -1180,58 +1333,7 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/153969",
-      "br_rank": 23
-    },
-    {
-      "pair_key": "559962_1005730",
-      "team_ids": {
-        "axis": "axis_559962_1005730",
-        "allies": "allies_559962_1005730"
-      },
-      "players": [
-        {
-          "profile_id": 1005730,
-          "steam_id": "76561199791811246",
-          "alias": "arc",
-          "current_alias": "World Economic Forum: 2023!",
-          "country": "br",
-          "is_expat": false,
-          "is_veterano": true,
-          "smurf_of": "",
-          "is_smurf": false
-        },
-        {
-          "profile_id": 559962,
-          "steam_id": "76561198062871244",
-          "alias": "Gabe",
-          "current_alias": "É o Gabe",
-          "country": "br",
-          "is_expat": false,
-          "is_veterano": true,
-          "smurf_of": "",
-          "is_smurf": false
-        }
-      ],
-      "sides": [
-        "axis",
-        "allies"
-      ],
-      "avg_elo": 1195.8,
-      "axis_elo": 1177,
-      "allies_elo": 1215,
-      "wins": 80,
-      "losses": 69,
-      "total": 149,
-      "ratio": 54,
-      "streak": -4,
-      "last_match_date": 1795986942,
-      "veteranos_count": 2,
-      "has_veterano": true,
-      "all_veteranos": true,
-      "has_smurf": false,
-      "inactive_fallback": false,
-      "coh3stats_url": "https://coh3stats.com/players/1005730",
-      "br_rank": 24
+      "br_rank": 26
     },
     {
       "pair_key": "890394_911313",
@@ -1282,7 +1384,7 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/911313",
-      "br_rank": 25
+      "br_rank": 27
     },
     {
       "pair_key": "648514_1088455",
@@ -1333,58 +1435,7 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/648514",
-      "br_rank": 26
-    },
-    {
-      "pair_key": "26910_55693",
-      "team_ids": {
-        "axis": "axis_26910_55693",
-        "allies": "allies_26910_55693"
-      },
-      "players": [
-        {
-          "profile_id": 55693,
-          "steam_id": "76561197996817129",
-          "alias": "Alface aka BinhoBiceps",
-          "current_alias": "BinhoBiceps",
-          "country": "br",
-          "is_expat": false,
-          "is_veterano": true,
-          "smurf_of": "",
-          "is_smurf": false
-        },
-        {
-          "profile_id": 26910,
-          "steam_id": "76561197963741792",
-          "alias": "nigo_BR ᵀᴹ",
-          "current_alias": "nigo_BR ᵀᴹ",
-          "country": "br",
-          "is_expat": false,
-          "is_veterano": true,
-          "smurf_of": "",
-          "is_smurf": false
-        }
-      ],
-      "sides": [
-        "axis",
-        "allies"
-      ],
-      "avg_elo": 1191.2,
-      "axis_elo": 1256,
-      "allies_elo": 1126,
-      "wins": 35,
-      "losses": 41,
-      "total": 76,
-      "ratio": 46,
-      "streak": -2,
-      "last_match_date": 1796000520,
-      "veteranos_count": 2,
-      "has_veterano": true,
-      "all_veteranos": true,
-      "has_smurf": false,
-      "inactive_fallback": false,
-      "coh3stats_url": "https://coh3stats.com/players/55693",
-      "br_rank": 27
+      "br_rank": 28
     },
     {
       "pair_key": "337051_1022333",
@@ -1433,7 +1484,7 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/1022333",
-      "br_rank": 28
+      "br_rank": 29
     },
     {
       "pair_key": "946322_1156831",
@@ -1484,7 +1535,7 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/1156831",
-      "br_rank": 29
+      "br_rank": 30
     },
     {
       "pair_key": "735940_900358",
@@ -1535,57 +1586,6 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/735940",
-      "br_rank": 30
-    },
-    {
-      "pair_key": "4517_624624",
-      "team_ids": {
-        "axis": "axis_4517_624624",
-        "allies": "allies_4517_624624"
-      },
-      "players": [
-        {
-          "profile_id": 624624,
-          "steam_id": "76561198072467801",
-          "alias": "Filho Brasil",
-          "current_alias": "Filho Brasil",
-          "country": "br",
-          "is_expat": false,
-          "is_veterano": false,
-          "smurf_of": "",
-          "is_smurf": false
-        },
-        {
-          "profile_id": 4517,
-          "steam_id": "76561198033317439",
-          "alias": "The Collector",
-          "current_alias": "The Collector",
-          "country": "br",
-          "is_expat": false,
-          "is_veterano": false,
-          "smurf_of": "",
-          "is_smurf": false
-        }
-      ],
-      "sides": [
-        "axis",
-        "allies"
-      ],
-      "avg_elo": 1185.7,
-      "axis_elo": 1195,
-      "allies_elo": 1177,
-      "wins": 928,
-      "losses": 881,
-      "total": 1809,
-      "ratio": 51,
-      "streak": 1,
-      "last_match_date": 1796006345,
-      "veteranos_count": 0,
-      "has_veterano": false,
-      "all_veteranos": false,
-      "has_smurf": false,
-      "inactive_fallback": false,
-      "coh3stats_url": "https://coh3stats.com/players/624624",
       "br_rank": 31
     },
     {

@@ -1,38 +1,38 @@
 profile_id,alias,steam_id,max_elo,best_mode,total_wins,total_losses,modes,coh3stats_url
 366826,Lem22,76561198014985380,1772,4V4 (AMERICAN),2946,2332,"2v2,3v3,4v4",https://coh3stats.com/players/366826
-79327,Chacineiro,76561197963172584,1654,2V2 (AMERICAN),1077,664,"1v1,2v2,3v3,4v4",https://coh3stats.com/players/79327
-21206,hjax,76561198061434984,1647,2V2 (GERMAN),1046,639,"3v3,4v4",https://coh3stats.com/players/21206
-639157,Itaperuna,76561197979883434,1607,2V2 (GERMAN),2154,1366,"1v1,2v2,3v3",https://coh3stats.com/players/639157
+21206,hjax,76561198061434984,1647,2V2 (GERMAN),1046,639,,https://coh3stats.com/players/21206
+79327,Chacineiro,76561197963172584,1636,2V2 (AMERICAN),1082,667,"1v1,2v2,3v3,4v4",https://coh3stats.com/players/79327
+639157,Itaperuna,76561197979883434,1607,2V2 (GERMAN),2162,1372,"1v1,2v2,3v3",https://coh3stats.com/players/639157
 1333418,Charles Bronson (Smurf: Chacineiro),76561198698969876,1591,2V2 (AMERICAN),162,41,1v1,https://coh3stats.com/players/1333418
+1005730,arc,76561199791811246,1572,3V3 (BRITISH),759,544,"2v2,3v3,4v4",https://coh3stats.com/players/1005730
 1390350,TearsInTheRain (Smurf: Chacineiro),76561198089278659,1568,1V1 (AMERICAN),101,26,"1v1,2v2",https://coh3stats.com/players/1390350
-1005730,arc,76561199791811246,1567,3V3 (BRITISH),752,541,"2v2,3v3,4v4",https://coh3stats.com/players/1005730
+991764,SaNgar [BR],76561198115923932,1565,2V2 (AMERICAN),856,668,"1v1,2v2,3v3",https://coh3stats.com/players/991764
 691,Vítor,76561198001604015,1557,3V3 (AMERICAN),716,365,"2v2,3v3",https://coh3stats.com/players/691
-31145,vonMises,76561197985268629,1543,4V4 (GERMAN),1493,1076,"1v1,2v2,3v3,4v4",https://coh3stats.com/players/31145
-991764,SaNgar [BR],76561198115923932,1534,2V2 (AMERICAN),854,668,"1v1,2v2,3v3",https://coh3stats.com/players/991764
+31145,vonMises,76561197985268629,1543,4V4 (GERMAN),1496,1077,"1v1,2v2,3v3,4v4",https://coh3stats.com/players/31145
 1114404,Vikitor,76561198024118058,1506,2V2 (BRITISH),686,452,"1v1,2v2,3v3",https://coh3stats.com/players/1114404
 32922,Showtaro,76561197986271242,1490,4V4 (BRITISH),684,504,"2v2,3v3,4v4",https://coh3stats.com/players/32922
-26910,nigo_BR ᵀᴹ,76561197963741792,1466,4V4 (BRITISH),1149,1009,"2v2,3v3,4v4",https://coh3stats.com/players/26910
-6557,Dragoness,76561198135142137,1463,3V3 (GERMAN),2225,2071,"2v2,3v3,4v4",https://coh3stats.com/players/6557
-55693,Alface aka BinhoBiceps,76561197996817129,1442,3V3 (DAK),1058,863,"2v2,3v3,4v4",https://coh3stats.com/players/55693
-1022333,gaules,76561198264285149,1430,3V3 (DAK),1436,1337,"2v2,3v3,4v4",https://coh3stats.com/players/1022333
+26910,nigo_BR ᵀᴹ,76561197963741792,1466,4V4 (BRITISH),1151,1010,"2v2,3v3,4v4",https://coh3stats.com/players/26910
+6557,Dragoness,76561198135142137,1463,3V3 (GERMAN),2228,2074,"2v2,3v3,4v4",https://coh3stats.com/players/6557
+55693,Alface aka BinhoBiceps,76561197996817129,1442,3V3 (DAK),1064,866,"2v2,3v3,4v4",https://coh3stats.com/players/55693
+1022333,gaules,76561198264285149,1430,3V3 (DAK),1437,1340,"2v2,3v3,4v4",https://coh3stats.com/players/1022333
 153969,Cunha,76561198005412401,1428,4V4 (DAK),1225,908,"2v2,3v3,4v4",https://coh3stats.com/players/153969
-900358,Margheriti,76561198070545853,1419,4V4 (GERMAN),1109,969,"1v1,2v2,3v3,4v4",https://coh3stats.com/players/900358
-1088455,luiz_fmh,76561198108568598,1398,3V3 (AMERICAN),1988,1662,"1v1,2v2,3v3,4v4",https://coh3stats.com/players/1088455
+1088455,luiz_fmh,76561198108568598,1408,3V3 (AMERICAN),1993,1663,"1v1,2v2,3v3,4v4",https://coh3stats.com/players/1088455
+900358,Margheriti,76561198070545853,1401,4V4 (GERMAN),1112,971,"1v1,2v2,3v3,4v4",https://coh3stats.com/players/900358
 1487738,Državljan H (Smurf: arc),76561198602236177,1337,4V4 (GERMAN),20,7,4v4,https://coh3stats.com/players/1487738
-648514,Halokoo,76561198372757032,1314,4V4 (DAK),1669,1684,"1v1,2v2,3v3,4v4",https://coh3stats.com/players/648514
+648514,Halokoo,76561198372757032,1314,4V4 (DAK),1673,1686,"1v1,2v2,3v3,4v4",https://coh3stats.com/players/648514
 1423426,geladeira velha (Smurf: arc),76561199482388323,1308,2V2 (BRITISH),14,2,,https://coh3stats.com/players/1423426
-337051,Maiti,76561197981615184,1289,3V3 (DAK),1525,1476,"2v2,3v3,4v4",https://coh3stats.com/players/337051
 1226910,Lupus Alba,76561198140782132,1277,4V4 (GERMAN),489,457,"2v2,3v3,4v4",https://coh3stats.com/players/1226910
+337051,Maiti,76561197981615184,1276,3V3 (DAK),1526,1478,"2v2,3v3,4v4",https://coh3stats.com/players/337051
 35952,Sauronzinho,76561198121484554,1271,4V4 (GERMAN),446,422,4v4,https://coh3stats.com/players/35952
 110078,Bineto,76561198024839791,1249,1V1 (BRITISH),4079,3908,"1v1,2v2",https://coh3stats.com/players/110078
 944488,gbytes™,76561198063124280,1240,3V3 (BRITISH),428,371,"3v3,4v4",https://coh3stats.com/players/944488
+735940,Jimmy Duelista,76561198034510845,1220,1V1 (AMERICAN),940,881,"1v1,2v2,3v3",https://coh3stats.com/players/735940
 1143262,Mazzaroppee,76561198105073246,1213,4V4 (DAK),546,570,"1v1,2v2,3v3,4v4",https://coh3stats.com/players/1143262
-559962,Gabe,76561198062871244,1208,2V2 (AMERICAN),1349,1222,"1v1,2v2,3v3,4v4",https://coh3stats.com/players/559962
-735940,Jimmy Duelista,76561198034510845,1202,1V1 (AMERICAN),939,881,"1v1,2v2,3v3",https://coh3stats.com/players/735940
+559962,Gabe,76561198062871244,1208,2V2 (AMERICAN),1353,1223,"1v1,2v2,3v3,4v4",https://coh3stats.com/players/559962
 59864,Lion Heart,76561198123446420,1185,4V4 (GERMAN),528,490,3v3,https://coh3stats.com/players/59864
 917917,arc (Smurf: arc),76561198287157768,1183,3V3 (BRITISH),139,121,,https://coh3stats.com/players/917917
 1160699,Bubebolos (Smurf: arc),76561199814547622,1169,4V4 (BRITISH),24,11,,https://coh3stats.com/players/1160699
-1282592,SapoBoi_BR,76561198028644178,1160,3V3 (AMERICAN),843,838,"1v1,2v2,3v3,4v4",https://coh3stats.com/players/1282592
+1282592,SapoBoi_BR,76561198028644178,1160,3V3 (AMERICAN),845,839,"1v1,2v2,3v3,4v4",https://coh3stats.com/players/1282592
 737235,meuqsaco,76561198026394732,1160,3V3 (DAK),607,596,,https://coh3stats.com/players/737235
 1119784,Tracker,76561198000067932,1150,4V4 (BRITISH),169,136,,https://coh3stats.com/players/1119784
 431802,Conflict.BR,76561198000099422,1140,4V4 (BRITISH),445,425,,https://coh3stats.com/players/431802
@@ -43,7 +43,7 @@ profile_id,alias,steam_id,max_elo,best_mode,total_wins,total_losses,modes,coh3st
 58737,INFIEL,76561197993922195,1081,3V3 (AMERICAN),40,40,,https://coh3stats.com/players/58737
 1482961,Vog (Smurf: arc),76561199886227102,1071,3V3 (GERMAN),4,3,,https://coh3stats.com/players/1482961
 31061,ACB,76561198009056438,1060,4V4 (GERMAN),293,271,,https://coh3stats.com/players/31061
-13450,7 DIVISAO PHANTOM,76561198284234077,1050,3V3 (BRITISH),1922,2083,"3v3,4v4",https://coh3stats.com/players/13450
+13450,7 DIVISAO PHANTOM,76561198284234077,1050,3V3 (BRITISH),1927,2088,"3v3,4v4",https://coh3stats.com/players/13450
 918241,Faint (Smurf: arc),76561199794093952,1048,4V4 (BRITISH),10,18,,https://coh3stats.com/players/918241
 1097608,Winter Animal,76561199498421192,957,2V2 (AMERICAN),370,557,"2v2,3v3,4v4",https://coh3stats.com/players/1097608
 99722,MonteiroBR,76561198021071716,905,2V2 (AMERICAN),0,2,,https://coh3stats.com/players/99722
