@@ -1,6 +1,6 @@
 br_rank,status,has_veterano,veteranos_count,sides,avg_elo,axis_elo,allies_elo,player1_id,player1_alias,player1_country,player1_veterano,player2_id,player2_alias,player2_country,player2_veterano,wins,losses,total,ratio,streak,last_match_date,coh3stats_url
-1,ativo,sim,1,axis+allies,1402.8,1314,1492,79327,Chacineiro,br,sim,16867,Golden Cobra,br,nao,42,25,67,63,1,1795806399,https://coh3stats.com/players/79327
-2,ativo,sim,2,axis+allies,1383.3,1484,1283,79327,Chacineiro,br,sim,639157,Itaperuna,br,sim,24,14,38,63,1,1796080298,https://coh3stats.com/players/79327
+1,ativo,sim,2,axis+allies,1421.8,1484,1360,79327,Chacineiro,br,sim,639157,Itaperuna,br,sim,28,15,43,65,2,1796159192,https://coh3stats.com/players/79327
+2,ativo,sim,1,axis+allies,1402.8,1314,1492,79327,Chacineiro,br,sim,16867,Golden Cobra,br,nao,42,25,67,63,1,1795806399,https://coh3stats.com/players/79327
 3,ativo,sim,2,axis+allies,1349.1,1298,1400,366826,Lem22,us,sim,31145,vonMises,br,sim,106,100,206,51,2,1795653008,https://coh3stats.com/players/366826
 4,ativo,sim,2,axis+allies,1330.7,1337,1324,55693,Alface aka BinhoBiceps,br,sim,1333418,Charles Bronson (Smurf: Chacineiro),br,sim,28,17,45,62,-1,1794513818,https://coh3stats.com/players/55693
 5,ativo,sim,2,axis+allies,1330.0,1329,1330,55693,Alface aka BinhoBiceps,br,sim,79327,Chacineiro,br,sim,99,94,193,51,1,1796075543,https://coh3stats.com/players/55693
@@ -17,17 +17,17 @@ br_rank,status,has_veterano,veteranos_count,sides,avg_elo,axis_elo,allies_elo,pl
 16,ativo,nao,0,axis+allies,1249.0,1242,1256,33487,Generick,us,nao,16867,Golden Cobra,br,nao,20,27,47,43,1,1794949783,https://coh3stats.com/players/33487
 17,ativo,sim,2,axis+allies,1245.5,1284,1207,55693,Alface aka BinhoBiceps,br,sim,31145,vonMises,br,sim,14,13,27,52,-1,1795738357,https://coh3stats.com/players/55693
 18,ativo,nao,0,axis+allies,1238.1,1282,1194,1707,Anhangá,br,nao,16867,Golden Cobra,br,nao,36,28,64,56,1,1795030577,https://coh3stats.com/players/1707
-19,ativo,sim,2,axis+allies,1227.3,1186,1269,110078,Bineto,br,sim,32922,Showtaro,br,sim,48,38,86,56,1,1794101412,https://coh3stats.com/players/110078
-20,ativo,sim,2,axis+allies,1225.0,1214,1236,55693,Alface aka BinhoBiceps,br,sim,32922,Showtaro,br,sim,40,43,83,48,1,1794106066,https://coh3stats.com/players/55693
-21,ativo,sim,2,allies,1219.4,,1219,55693,Alface aka BinhoBiceps,br,sim,559962,Gabe,br,sim,13,6,19,68,-1,1794962577,https://coh3stats.com/players/55693
-22,ativo,sim,2,axis+allies,1212.4,1177,1248,1005730,arc,br,sim,559962,Gabe,br,sim,82,69,151,54,2,1796058622,https://coh3stats.com/players/1005730
+19,ativo,nao,0,axis+allies,1231.6,1286,1177,624624,Filho Brasil,br,nao,4517,The Collector,br,nao,934,881,1815,51,7,1796171320,https://coh3stats.com/players/624624
+20,ativo,sim,2,axis+allies,1227.3,1186,1269,110078,Bineto,br,sim,32922,Showtaro,br,sim,48,38,86,56,1,1794101412,https://coh3stats.com/players/110078
+21,ativo,sim,2,axis+allies,1225.0,1214,1236,55693,Alface aka BinhoBiceps,br,sim,32922,Showtaro,br,sim,40,43,83,48,1,1794106066,https://coh3stats.com/players/55693
+22,ativo,sim,2,allies,1219.4,,1219,55693,Alface aka BinhoBiceps,br,sim,559962,Gabe,br,sim,13,6,19,68,-1,1794962577,https://coh3stats.com/players/55693
 23,ativo,sim,1,axis+allies,1208.4,1147,1270,55693,Alface aka BinhoBiceps,br,sim,16867,Golden Cobra,br,nao,11,18,29,38,3,1795814291,https://coh3stats.com/players/55693
-24,ativo,nao,0,axis+allies,1207.5,1238,1177,624624,Filho Brasil,br,nao,4517,The Collector,br,nao,931,881,1812,51,4,1796092127,https://coh3stats.com/players/624624
+24,ativo,sim,2,axis+allies,1207.5,1177,1238,1005730,arc,br,sim,559962,Gabe,br,sim,82,70,152,54,-1,1796152158,https://coh3stats.com/players/1005730
 25,ativo,sim,2,axis+allies,1197.4,1269,1126,55693,Alface aka BinhoBiceps,br,sim,26910,nigo_BR ᵀᴹ,br,sim,37,42,79,47,2,1796013108,https://coh3stats.com/players/55693
 26,ativo,sim,2,axis+allies,1196.3,1221,1172,153969,Cunha,br,sim,1022333,gaules,br,sim,24,21,45,53,1,1795636077,https://coh3stats.com/players/153969
-27,ativo,nao,0,axis+allies,1195.2,1155,1236,911313,El Pollo Diablo,br,nao,890394,TheKat,br,nao,197,178,375,53,-1,1793561938,https://coh3stats.com/players/911313
-28,ativo,sim,2,axis+allies,1193.5,1204,1183,648514,Halokoo,br,sim,1088455,luiz_fmh,br,sim,65,50,115,57,-3,1796007258,https://coh3stats.com/players/648514
-29,ativo,sim,2,axis,1190.6,1191,,1022333,gaules,br,sim,337051,Maiti,br,sim,17,14,31,55,1,1794608990,https://coh3stats.com/players/1022333
-30,ativo,nao,0,axis+allies,1187.7,1178,1197,1156831,DAk120,br,nao,946322,phconzatti,br,nao,38,29,67,57,3,1795903625,https://coh3stats.com/players/1156831
-31,ativo,sim,2,axis+allies,1186.7,1243,1130,735940,Jimmy Duelista,br,sim,900358,Margheriti,br,sim,36,23,59,61,1,1795665442,https://coh3stats.com/players/735940
-32,ativo,sim,2,axis+allies,1185.7,1176,1195,55693,Alface aka BinhoBiceps,br,sim,1088455,luiz_fmh,br,sim,5,7,12,42,-1,1795378483,https://coh3stats.com/players/55693
+27,ativo,sim,2,axis+allies,1193.5,1204,1183,648514,Halokoo,br,sim,1088455,luiz_fmh,br,sim,65,50,115,57,-3,1796007258,https://coh3stats.com/players/648514
+28,ativo,sim,2,axis,1190.6,1191,,1022333,gaules,br,sim,337051,Maiti,br,sim,17,14,31,55,1,1794608990,https://coh3stats.com/players/1022333
+29,ativo,nao,0,axis+allies,1187.7,1178,1197,1156831,DAk120,br,nao,946322,phconzatti,br,nao,38,29,67,57,3,1795903625,https://coh3stats.com/players/1156831
+30,ativo,sim,2,axis+allies,1186.7,1243,1130,735940,Jimmy Duelista,br,sim,900358,Margheriti,br,sim,36,23,59,61,1,1795665442,https://coh3stats.com/players/735940
+31,ativo,sim,2,axis+allies,1185.7,1176,1195,55693,Alface aka BinhoBiceps,br,sim,1088455,luiz_fmh,br,sim,5,7,12,42,-1,1795378483,https://coh3stats.com/players/55693
+32,ativo,nao,0,allies,1176.2,,1176,22246,Açucar Macabro,br,nao,649535,pensss,br,nao,4,7,11,36,-3,1795460773,https://coh3stats.com/players/22246
