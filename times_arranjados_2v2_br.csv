@@ -16,10 +16,10 @@ br_rank,status,has_veterano,veteranos_count,sides,avg_elo,axis_elo,allies_elo,pl
 15,ativo,nao,0,axis+allies,1249.0,1242,1256,33487,Generick,us,nao,16867,Golden Cobra,br,nao,20,27,47,43,1,1794949783,https://coh3stats.com/players/33487
 16,ativo,sim,2,axis+allies,1245.5,1284,1207,55693,Alface aka BinhoBiceps,br,sim,31145,vonMises,br,sim,14,13,27,52,-1,1795738357,https://coh3stats.com/players/55693
 17,ativo,nao,0,axis+allies,1238.1,1282,1194,1707,Anhangá,br,nao,16867,Golden Cobra,br,nao,36,28,64,56,1,1795030577,https://coh3stats.com/players/1707
-18,ativo,nao,0,axis+allies,1235.5,1294,1177,624624,Filho Brasil,br,nao,4517,The Collector,br,nao,937,883,1820,51,-1,1796267078,https://coh3stats.com/players/624624
-19,ativo,sim,2,axis+allies,1227.3,1186,1269,110078,Bineto,br,sim,32922,Showtaro,br,sim,48,38,86,56,1,1794101412,https://coh3stats.com/players/110078
-20,ativo,sim,2,axis+allies,1225.0,1214,1236,55693,Alface aka BinhoBiceps,br,sim,32922,Showtaro,br,sim,40,43,83,48,1,1794106066,https://coh3stats.com/players/55693
-21,ativo,sim,2,allies,1219.4,,1219,55693,Alface aka BinhoBiceps,br,sim,559962,Gabe,br,sim,13,6,19,68,-1,1794962577,https://coh3stats.com/players/55693
+18,ativo,sim,2,axis+allies,1227.3,1186,1269,110078,Bineto,br,sim,32922,Showtaro,br,sim,48,38,86,56,1,1794101412,https://coh3stats.com/players/110078
+19,ativo,sim,2,axis+allies,1225.0,1214,1236,55693,Alface aka BinhoBiceps,br,sim,32922,Showtaro,br,sim,40,43,83,48,1,1794106066,https://coh3stats.com/players/55693
+20,ativo,sim,2,allies,1219.4,,1219,55693,Alface aka BinhoBiceps,br,sim,559962,Gabe,br,sim,13,6,19,68,-1,1794962577,https://coh3stats.com/players/55693
+21,ativo,nao,0,axis+allies,1210.7,1245,1177,624624,Filho Brasil,br,nao,4517,The Collector,br,nao,939,887,1826,51,-1,1796439011,https://coh3stats.com/players/624624
 22,ativo,sim,1,axis+allies,1208.4,1147,1270,55693,Alface aka BinhoBiceps,br,sim,16867,Golden Cobra,br,nao,11,18,29,38,3,1795814291,https://coh3stats.com/players/55693
 23,ativo,sim,2,axis+allies,1207.5,1177,1238,1005730,arc,br,sim,559962,Gabe,br,sim,82,70,152,54,-1,1796152158,https://coh3stats.com/players/1005730
 24,ativo,sim,2,axis+allies,1197.4,1269,1126,55693,Alface aka BinhoBiceps,br,sim,26910,nigo_BR ᵀᴹ,br,sim,37,42,79,47,2,1796013108,https://coh3stats.com/players/55693
@@ -29,5 +29,5 @@ br_rank,status,has_veterano,veteranos_count,sides,avg_elo,axis_elo,allies_elo,pl
 28,ativo,nao,0,axis+allies,1187.7,1178,1197,1156831,DAk120,br,nao,946322,phconzatti,br,nao,38,29,67,57,3,1795903625,https://coh3stats.com/players/1156831
 29,ativo,sim,2,axis+allies,1186.7,1243,1130,735940,Jimmy Duelista,br,sim,900358,Margheriti,br,sim,36,23,59,61,1,1795665442,https://coh3stats.com/players/735940
 30,ativo,sim,2,axis+allies,1185.7,1176,1195,55693,Alface aka BinhoBiceps,br,sim,1088455,luiz_fmh,br,sim,5,7,12,42,-1,1795378483,https://coh3stats.com/players/55693
-31,ativo,nao,0,allies,1176.2,,1176,22246,Açucar Macabro,br,nao,649535,pensss,br,nao,4,7,11,36,-3,1795460773,https://coh3stats.com/players/22246
-32,ativo,nao,0,axis+allies,1170.2,1135,1206,946312,colgatti,br,nao,946322,phconzatti,br,nao,216,185,401,54,-1,1795921848,https://coh3stats.com/players/946312
+31,ativo,nao,0,axis+allies,1181.8,1130,1234,946312,colgatti,br,nao,946322,phconzatti,br,nao,219,187,406,54,-1,1796438533,https://coh3stats.com/players/946312
+32,ativo,nao,0,allies,1176.2,,1176,22246,Açucar Macabro,br,nao,649535,pensss,br,nao,4,7,11,36,-3,1795460773,https://coh3stats.com/players/22246
