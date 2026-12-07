@@ -650,8 +650,9 @@ class SteamAvatarProvider:
             if png_blob:
                 try:
                     with Image.open(io.BytesIO(png_blob), formats=["PNG"]) as decoded:
-                        base_img = decoded.convert("RGBA")
-                        self._mem_png_cache[cache_key] = base_img
+                        if 1 <= decoded.width <= 1024 and 1 <= decoded.height <= 1024:
+                            base_img = decoded.convert("RGBA")
+                            self._mem_png_cache[cache_key] = base_img
                 except Exception:
                     base_img = None
 

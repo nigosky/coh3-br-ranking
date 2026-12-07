@@ -80,6 +80,7 @@ from security import (
     resolve_safe_db_path,
     strip_unsafe_chars,
     validate_discord_webhook_url,
+    write_preview_attachments,
 )
 
 configure_secure_logging(level=logging.INFO, datefmt="%Y-%m-%d %H:%M:%S")
@@ -543,10 +544,6 @@ def run_ranking_sync(
         )
 
         if preview_dir is not None:
-            if preview_dir.is_symlink():
-                raise RuntimeError(f"Diretório de prévia não pode ser symlink: {preview_dir}")
-            preview_dir.mkdir(parents=True, exist_ok=True)
-            preview_root = preview_dir.resolve()
             atts = _render_all_panel_attachments(
                 exported=exported,
                 arranged_teams=arranged_teams,
@@ -557,12 +554,7 @@ def run_ranking_sync(
                 inactive_days=inactive_days,
                 min_arranged_games=min_arranged_games,
             )
-            for fname, png_bytes, _ in atts:
-                safe_name = Path(fname).name
-                out_file = preview_root / safe_name
-                if out_file.is_symlink() or out_file.resolve().parent != preview_root:
-                    raise RuntimeError(f"Destino de prévia bloqueado por segurança: {fname}")
-                atomic_write_bytes(out_file, png_bytes)
+            preview_root = write_preview_attachments(preview_dir, atts)
             logger.info("Prévia renderizada com sucesso (%d PNGs) em %s.", len(atts), preview_root)
 
         if dry_run:
@@ -597,9 +589,6 @@ def run_ranking_sync(
         should_publish = force or recreate_message or not prev_msg_id or (new_digest != prev_digest) or (prev_ver != CURRENT_PANEL_VERSION)
         if not should_publish:
             logger.info("Nenhuma alteração no Ranking Unificado desde a última publicação; Painel mantido (ID %s).", prev_msg_id)
-            db.set_state("last_check_ts", str(int(time.time())))
-            if ranking_window_open:
-                db.set_state("last_ranking_schedule_slot", current_slot_id)
         else:
             new_msg_id = discord.upsert_ranking_panel(
                 entries=exported,
@@ -614,8 +603,6 @@ def run_ranking_sync(
                 db.set_state("ranking_digest", new_digest)
                 db.set_state("panel_version", CURRENT_PANEL_VERSION)
                 db.set_state("last_publish_ts", str(int(time.time())))
-                if ranking_window_open:
-                    db.set_state("last_ranking_schedule_slot", current_slot_id)
                 logger.info("Painel do Ranking Unificado BR substituído no Discord (novo ID %s).", new_msg_id)
             else:
                 logger.error("Falha ao obter ID da mensagem após envio do Painel Individual ao Discord.")
@@ -624,6 +611,7 @@ def run_ranking_sync(
         # 2) Painel 2: Times Brasileiros 2v2 Arranjados (posta novo e apaga o antigo; acompanha Painel 1 para manter ordem)
         active_arr_msg_id = prev_arr_msg_id
         should_publish_arr = False
+        panel2_ok = True
         if arranged_teams is not None:
             should_publish_arr = (
                 force
@@ -654,11 +642,16 @@ def run_ranking_sync(
                     db.set_state("arranged_teams_digest", new_arranged_digest)
                     db.set_state("arranged_teams_panel_version", CURRENT_ARRANGED_PANEL_VERSION)
                     db.set_state("arranged_teams_publish_ts", str(int(time.time())))
-                    if ranking_window_open:
-                        db.set_state("last_ranking_schedule_slot", current_slot_id)
                     logger.info("Painel 2 (Times Arranjados 2v2 BR) substituído no Discord (novo ID %s).", new_arr_msg_id)
                 else:
+                    panel2_ok = False
                     logger.warning("Falha ao obter ID da mensagem após envio dos Times Arranjados 2v2 ao Discord.")
+
+        if panel2_ok:
+            if not should_publish:
+                db.set_state("last_check_ts", str(int(time.time())))
+            if ranking_window_open:
+                db.set_state("last_ranking_schedule_slot", current_slot_id)
 
         # 3) Painel 3: Campeões BR por Battlegroup (posta novo e apaga o antigo; acompanha Painéis 1 e 2)
         active_bg_msg_id = prev_bg_msg_id

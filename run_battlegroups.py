@@ -29,11 +29,11 @@ from roster import refresh_core_br_roster
 from run_ranking import CURRENT_BG_PANEL_VERSION, DEFAULT_CONFIG_PATH, load_config
 from schedule_guard import get_expected_battlegroups_slot
 from security import (
-    atomic_write_bytes,
     configure_secure_logging,
     redact_secrets,
+    resolve_discord_webhook,
     resolve_safe_db_path,
-    validate_discord_webhook_url,
+    write_preview_attachments,
 )
 
 configure_secure_logging(level=logging.INFO, datefmt="%Y-%m-%d %H:%M:%S")
@@ -42,11 +42,7 @@ logger = logging.getLogger("coh3_ranking.battlegroups_main")
 
 def _resolve_battlegroups_webhook(cfg: dict[str, Any]) -> str:
     """Usa DISCORD_BATTLEGROUPS_WEBHOOK_URL se configurado; senão faz fallback para DISCORD_RANKING_WEBHOOK_URL."""
-    dedicated = os.environ.get("DISCORD_BATTLEGROUPS_WEBHOOK_URL", "").strip()
-    if dedicated and validate_discord_webhook_url(dedicated):
-        return dedicated
-    fallback = str(cfg.get("discord_webhook_url") or "").strip()
-    return fallback if validate_discord_webhook_url(fallback) else ""
+    return resolve_discord_webhook(cfg, "DISCORD_BATTLEGROUPS_WEBHOOK_URL")
 
 
 def run_battlegroups_sync(
@@ -79,13 +75,14 @@ def run_battlegroups_sync(
 
         slot_id, window_open, _ = get_expected_battlegroups_slot()
         logger.info("Iniciando sincronização semanal de Campeões BR por Battlegroup (28 BGs, Automatch)...")
+        bg_cache_ttl = max(1, min(30, int(cfg.get("battlegroup_cache_ttl_days", DEFAULT_BG_CACHE_TTL_DAYS) or DEFAULT_BG_CACHE_TTL_DAYS)))
         bg_report = sync_battlegroup_champions(
             relic_client=relic,
             open_data_client=open_data,
             db=db,
             custom_players=custom_players,
-            cache_ttl_days=DEFAULT_BG_CACHE_TTL_DAYS,
-            lookback_days=max(14, int(lookback_days)),
+            cache_ttl_days=bg_cache_ttl,
+            lookback_days=max(14, min(90, int(lookback_days))),
             max_scan_seconds=max(30.0, min(600.0, float(max_scan_seconds))),
             force_refresh=force_bg_refresh,
             slot_id=slot_id,
@@ -115,20 +112,11 @@ def run_battlegroups_sync(
         )
 
         if preview_dir is not None:
-            if preview_dir.is_symlink():
-                raise RuntimeError(f"Diretório de prévia não pode ser symlink: {preview_dir}")
-            preview_dir.mkdir(parents=True, exist_ok=True)
-            preview_root = preview_dir.resolve()
             atts = render_battlegroup_champions_attachments(
                 bg_report,
                 avatar_provider=discord.get_avatar_provider(allow_network=not dry_run),
             )
-            for fname, png_bytes, _ in atts:
-                safe_name = Path(fname).name
-                out_file = preview_root / safe_name
-                if out_file.is_symlink() or out_file.resolve().parent != preview_root:
-                    raise RuntimeError(f"Destino de prévia bloqueado por segurança: {fname}")
-                atomic_write_bytes(out_file, png_bytes)
+            preview_root = write_preview_attachments(preview_dir, atts)
             logger.info("Prévia de Battlegroups renderizada com sucesso (%d PNGs) em %s.", len(atts), preview_root)
 
         if dry_run:

@@ -38,11 +38,11 @@ ENV_SECRET_REDACT_RE = re.compile(
     re.IGNORECASE,
 )
 STEAM_API_KEY_QUERY_REDACT_RE = re.compile(
-    r"([?&]key=)[A-Za-z0-9]{16,64}\b",
+    r"((?:[?&]|%3[fF]|%26)key(?:=|%3[dD]))[A-Za-z0-9]{16,64}\b",
     re.IGNORECASE,
 )
 GITHUB_TOKEN_REDACT_RE = re.compile(
-    r"\b(?:gh[pos]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b",
+    r"\b(?:gh[posur]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b",
 )
 
 # Remove caracteres de controle ASCII, zero-width e overrides bidirecionais Unicode (anti-spoofing visual RLO)
@@ -86,22 +86,33 @@ def redact_secrets(text: Any) -> str:
 class SecretRedactingFilter(logging.Filter):
     """Filtro global de logging que impede vazamento acidental de Webhooks/tokens em stdout ou Actions."""
 
+    _EXC_FORMATTER = logging.Formatter()
+
+    @staticmethod
+    def _redact_arg(val: Any) -> Any:
+        if val is None or isinstance(val, (int, float, bool)):
+            return val
+        if isinstance(val, (str, BaseException)):
+            return redact_secrets(val)
+        raw = str(val)
+        scrubbed = redact_secrets(raw)
+        return scrubbed if scrubbed != raw else val
+
     def filter(self, record: logging.LogRecord) -> bool:
         if isinstance(record.msg, str):
             record.msg = redact_secrets(record.msg)
+        if record.exc_info and not record.exc_text:
+            try:
+                record.exc_text = self._EXC_FORMATTER.formatException(record.exc_info)
+            except Exception:
+                record.exc_text = redact_secrets(record.exc_info)
         if record.exc_text:
             record.exc_text = redact_secrets(record.exc_text)
         if record.args:
             if isinstance(record.args, dict):
-                record.args = {
-                    k: redact_secrets(v) if isinstance(v, (str, BaseException)) else v
-                    for k, v in record.args.items()
-                }
+                record.args = {k: self._redact_arg(v) for k, v in record.args.items()}
             elif isinstance(record.args, tuple):
-                record.args = tuple(
-                    redact_secrets(a) if isinstance(a, (str, BaseException)) else a
-                    for a in record.args
-                )
+                record.args = tuple(self._redact_arg(a) for a in record.args)
         return True
 
 
@@ -244,7 +255,7 @@ def read_bounded_http_body(resp: Any, max_bytes: int) -> bytes:
         out = decomp.decompress(raw, max_bytes + 1)
         if decomp.unconsumed_tail or len(out) > max_bytes:
             raise RuntimeError(f"Payload Gzip descomprimido excedeu o limite seguro ({max_bytes} bytes).")
-        tail = decomp.flush(max_bytes + 1 - len(out))
+        tail = decomp.flush()
         out += tail
         if len(out) > max_bytes:
             raise RuntimeError(f"Payload Gzip descomprimido excedeu o limite seguro ({max_bytes} bytes).")
@@ -306,3 +317,28 @@ def atomic_write_bytes(target_path: Path, content: bytes) -> None:
 def atomic_write_text(target_path: Path, content: str) -> None:
     """Escreve arquivo de texto UTF-8 atomicamente via arquivo temporário imprevisível, bloqueando symlinks."""
     atomic_write_bytes(target_path, content.encode("utf-8"))
+
+
+def resolve_discord_webhook(cfg: dict[str, Any], dedicated_env_var: str | None = None) -> str:
+    """Resolve URL de Webhook Discord validada: prioriza env dedicada (se informada) com fallback para config."""
+    if dedicated_env_var:
+        dedicated = os.environ.get(dedicated_env_var, "").strip()
+        if dedicated and validate_discord_webhook_url(dedicated):
+            return dedicated
+    fallback = str(cfg.get("discord_webhook_url") or "").strip()
+    return fallback if validate_discord_webhook_url(fallback) else ""
+
+
+def write_preview_attachments(preview_dir: Path, attachments: list[tuple[str, bytes, Any]]) -> Path:
+    """Valida diretório de prévia (bloqueando symlinks e traversal) e salva anexos PNG atomicamente."""
+    if preview_dir.is_symlink():
+        raise RuntimeError(f"Diretório de prévia não pode ser symlink: {preview_dir}")
+    preview_dir.mkdir(parents=True, exist_ok=True)
+    preview_root = preview_dir.resolve()
+    for fname, png_bytes, _ in attachments:
+        safe_name = Path(fname).name
+        out_file = preview_root / safe_name
+        if out_file.is_symlink() or out_file.resolve().parent != preview_root:
+            raise RuntimeError(f"Destino de prévia bloqueado por segurança: {fname}")
+        atomic_write_bytes(out_file, png_bytes)
+    return preview_root

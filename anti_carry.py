@@ -246,10 +246,14 @@ def evaluate_match_ally_carry(
     if mode != "1v1":
         if other_ally_elos and my_elo >= 500.0:
             ally_elo_gap = max(-500.0, min(500.0, (sum(other_ally_elos) / len(other_ally_elos)) - my_elo))
-        if other_ally_dmgs and my_dmg > 0.0:
-            dmg_vs_ally = max(0.25, min(3.0, my_dmg / (sum(other_ally_dmgs) / len(other_ally_dmgs))))
-        if other_ally_kills and my_kills > 0.0:
-            kills_vs_ally = max(0.25, min(3.0, my_kills / (sum(other_ally_kills) / len(other_ally_kills))))
+        if other_ally_dmgs:
+            avg_ally_dmg = sum(other_ally_dmgs) / len(other_ally_dmgs)
+            if avg_ally_dmg > 0.0:
+                dmg_vs_ally = max(0.25, min(3.0, max(0.0, my_dmg) / avg_ally_dmg))
+        if other_ally_kills:
+            avg_ally_kills = sum(other_ally_kills) / len(other_ally_kills)
+            if avg_ally_kills > 0.0:
+                kills_vs_ally = max(0.25, min(3.0, max(0.0, my_kills) / avg_ally_kills))
         if (
             ally_elo_gap >= 85.0
             or (ally_elo_gap >= 40.0 and dmg_vs_ally < 0.95)
@@ -277,21 +281,25 @@ def blend_team_ally_elo_gap(team_items: list[dict[str, Any]]) -> float:
     return 0.50 * wavg + 0.50 * med
 
 
+def weighted_combat_avg(items: list[dict[str, Any]], key: str, default: float = 0.0) -> float:
+    """Média ponderada por modo de combate (1v1/2v2 > 3v3 > 4v4), preservando `default` quando o campo é None."""
+    num = 0.0
+    den = 0.0
+    for x in items:
+        w = MODE_COMBAT_WEIGHT.get(str(x.get("mode") or ""), 0.5)
+        raw_val = x.get(key)
+        val = default if raw_val is None else float(raw_val)
+        num += w * val
+        den += w
+    return (num / den) if den > 0.0 else default
+
+
 def summarize_team_carry_from_rows(rows: list[dict[str, Any]]) -> dict[int, dict[str, Any]]:
     """Agrega telemetria anti-carry por jogador a partir das linhas Automatch em `bg_combat_matches`."""
     by_pid: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for r in rows:
         if str(r.get("mode") or "") != "1v1":
             by_pid[int(r["profile_id"])].append(r)
-
-    def _wavg(items: list[dict[str, Any]], key: str, default: float) -> float:
-        num = 0.0
-        den = 0.0
-        for x in items:
-            w = MODE_COMBAT_WEIGHT.get(str(x.get("mode") or ""), 0.5)
-            num += w * float(x.get(key, default) or 0.0)
-            den += w
-        return (num / den) if den > 0.0 else default
 
     out: dict[int, dict[str, Any]] = {}
     for pid, team_items in by_pid.items():
@@ -300,9 +308,9 @@ def summarize_team_carry_from_rows(rows: list[dict[str, Any]]) -> dict[int, dict
         out[pid] = {
             "team_n": len(team_items),
             "avg_ally_elo_gap": round(blend_team_ally_elo_gap(team_items), 1),
-            "avg_dmg_vs_ally": round(_wavg(team_items, "dmg_vs_ally", 1.0), 3),
-            "avg_kills_vs_ally": round(_wavg(team_items, "kills_vs_ally", 1.0), 3),
-            "carried_match_rate": round(_wavg(team_items, "carried_match", 0.0), 3),
+            "avg_dmg_vs_ally": round(weighted_combat_avg(team_items, "dmg_vs_ally", 1.0), 3),
+            "avg_kills_vs_ally": round(weighted_combat_avg(team_items, "kills_vs_ally", 1.0), 3),
+            "carried_match_rate": round(weighted_combat_avg(team_items, "carried_match", 0.0), 3),
         }
     return out
 

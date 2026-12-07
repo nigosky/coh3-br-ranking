@@ -354,8 +354,8 @@ def render_daily_recap_table_png(
             draw.text((ax0 + 12, ay0 + 5), a_title, font=albl_fnt, fill=a_col)
             nm_trunc, nm_fnt = truncate_to_px(draw, a_name, max_px=aw_w - 22, size=15, bold=True)
             draw.text((ax0 + 12, ay0 + 20), nm_trunc, font=nm_fnt, fill=(243, 244, 246, 255))
-            sub_trunc, _ = truncate_to_px(draw, a_sub, max_px=aw_w - 22, size=12, bold=False)
-            draw.text((ax0 + 12, ay0 + 41), sub_trunc, font=asub_fnt, fill=(176, 182, 194, 255))
+            sub_trunc, sub_fnt = truncate_to_px(draw, a_sub, max_px=aw_w - 22, size=12, bold=False)
+            draw.text((ax0 + 12, ay0 + 41), sub_trunc, font=sub_fnt, fill=(176, 182, 194, 255))
 
     return _encode_rgb_png(img)
 
@@ -576,8 +576,8 @@ def render_match_of_the_day_png(
             if vk > 0 or sqk > 0:
                 stat_parts.append(f"{vk} blind. • {sqk} esq.")
             meta_str = "  •  ".join(stat_parts)
-            meta_trunc, _ = truncate_to_px(draw, meta_str, max_px=col_w - 68, size=12, bold=False)
-            draw.text((x0 + 52, py + 29), meta_trunc, font=meta_fnt, fill=(176, 184, 198, 255))
+            meta_trunc, meta_draw_fnt = truncate_to_px(draw, meta_str, max_px=col_w - 68, size=12, bold=False)
+            draw.text((x0 + 52, py + 29), meta_trunc, font=meta_draw_fnt, fill=(176, 184, 198, 255))
 
     _draw_team_box(
         left_x,

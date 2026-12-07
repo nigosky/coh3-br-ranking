@@ -172,12 +172,14 @@ def _ingest_personal_stat_payload(
     steam_map, pid_map = roster_maps
     solo_sg_to_pid: dict[int, int] = {}
 
-    for sg in data.get("statGroups", []):
-        members = sg.get("members", [])
-        if sg.get("type") != 1 or len(members) != 1:
+    for sg in data.get("statGroups") or []:
+        if not isinstance(sg, dict):
+            continue
+        members = sg.get("members") or []
+        if sg.get("type") != 1 or len(members) != 1 or not isinstance(members[0], dict):
             continue
         mem = members[0]
-        pid = int(mem.get("profile_id", 0))
+        pid = int(mem.get("profile_id") or 0)
         steam_id = extract_steam_id(mem.get("name"))
         if allowed_sids is not None and steam_id not in allowed_sids:
             if allowed_pids is None or pid not in allowed_pids:
@@ -227,29 +229,35 @@ def _ingest_personal_stat_payload(
             "coh3stats_url": f"https://coh3stats.com/players/{pid}",
         }
 
-    for st in data.get("leaderboardStats", []):
-        sg_id = int(st.get("statgroup_id", -1))
-        lb_id = int(st.get("leaderboard_id", -1))
+    for st in data.get("leaderboardStats") or []:
+        if not isinstance(st, dict):
+            continue
+        sg_id_raw = st.get("statgroup_id")
+        lb_id_raw = st.get("leaderboard_id")
+        sg_id = int(sg_id_raw) if sg_id_raw is not None else -1
+        lb_id = int(lb_id_raw) if lb_id_raw is not None else -1
         if sg_id not in solo_sg_to_pid or lb_id not in LEADERBOARD_ID_TO_MODE_FACTION:
             continue
         p = results_by_pid[solo_sg_to_pid[sg_id]]
         mode, faction = LEADERBOARD_ID_TO_MODE_FACTION[lb_id]
-        elo = max(0, int(round(st.get("rating", 0))))
-        wins = max(0, int(st.get("wins", 0)))
-        losses = max(0, int(st.get("losses", 0)))
+        elo = max(0, int(round(float(st.get("rating") or 0))))
+        wins = max(0, int(st.get("wins") or 0))
+        losses = max(0, int(st.get("losses") or 0))
         if elo <= 0 and (wins + losses) <= 0:
             continue
-        lmd = int(st.get("lastmatchdate", 0))
-        rank_val = int(st.get("rank", -1))
+        lmd = int(st.get("lastmatchdate") or 0)
+        rank_raw = st.get("rank")
+        rank_val = int(rank_raw) if rank_raw is not None else -1
+        reg_raw = st.get("regionrank")
         stat_obj = {
             "mode": mode,
             "faction": faction,
             "elo": elo,
             "rank": rank_val,
-            "regionrank": int(st.get("regionrank", -1)),
+            "regionrank": int(reg_raw) if reg_raw is not None else -1,
             "wins": wins,
             "losses": losses,
-            "streak": int(st.get("streak", 0)),
+            "streak": int(st.get("streak") or 0),
             "lastmatchdate": lmd,
         }
         target_dict = p["modes"] if (rank_val > 0 and elo > 0) else p["inactive_modes"]
@@ -313,7 +321,13 @@ def fetch_custom_players_stats(
             return batch_sids, client._get_json(url)
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(sid_batches))) as pool:
-            for batch_sids, data in pool.map(_fetch_sid_batch, sid_batches):
+            futs = {pool.submit(_fetch_sid_batch, bs): bs for bs in sid_batches}
+            for fut in concurrent.futures.as_completed(futs):
+                try:
+                    batch_sids, data = fut.result()
+                except Exception as exc:
+                    logger.warning("Falha ao consultar lote SteamID na Relic API: %s", redact_secrets(exc))
+                    continue
                 _ingest_personal_stat_payload(
                     data,
                     results_by_pid,
@@ -336,7 +350,13 @@ def fetch_custom_players_stats(
             return batch_pids, client._get_json(url)
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(pid_batches))) as pool:
-            for batch_pids, data in pool.map(_fetch_pid_batch, pid_batches):
+            futs = {pool.submit(_fetch_pid_batch, bp): bp for bp in pid_batches}
+            for fut in concurrent.futures.as_completed(futs):
+                try:
+                    batch_pids, data = fut.result()
+                except Exception as exc:
+                    logger.warning("Falha ao consultar lote profile_id na Relic API: %s", redact_secrets(exc))
+                    continue
                 _ingest_personal_stat_payload(
                     data,
                     results_by_pid,
@@ -388,8 +408,19 @@ def merge_catalog_with_custom_players(
             existing["is_br_roster"] = True
             existing["smurf_of"] = str(cp_stat.get("smurf_of") or "")
             existing["is_smurf"] = bool(cp_stat.get("is_smurf") or cp_stat.get("smurf_of"))
-            existing.setdefault("inactive_modes", {}).update(cp_stat.get("inactive_modes", {}))
-            existing.setdefault("modes", {}).update(cp_stat.get("modes", {}))
+            new_active = cp_stat.get("modes") or {}
+            new_inactive = cp_stat.get("inactive_modes") or {}
+            ex_active = existing.setdefault("modes", {})
+            ex_inactive = existing.setdefault("inactive_modes", {})
+            for k in new_inactive:
+                ex_active.pop(k, None)
+            for k in new_active:
+                ex_inactive.pop(k, None)
+            ex_inactive.update(new_inactive)
+            ex_active.update(new_active)
+            all_q = list(ex_active.values()) + list(ex_inactive.values())
+            existing["total_wins"] = sum(int(q.get("wins") or 0) for q in all_q)
+            existing["total_losses"] = sum(int(q.get("losses") or 0) for q in all_q)
             if cp_stat.get("max_elo", 0) > existing.get("max_elo", 0):
                 existing["max_elo"] = cp_stat["max_elo"]
                 existing["best_mode"] = cp_stat.get("best_mode", "")

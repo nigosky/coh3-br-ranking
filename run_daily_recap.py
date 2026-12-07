@@ -33,11 +33,11 @@ from relic_ranking import RelicRankingClient
 from roster import refresh_core_br_roster
 from run_ranking import DEFAULT_CONFIG_PATH, load_config
 from security import (
-    atomic_write_bytes,
     configure_secure_logging,
     redact_secrets,
+    resolve_discord_webhook,
     resolve_safe_db_path,
-    validate_discord_webhook_url,
+    write_preview_attachments,
 )
 
 configure_secure_logging(level=logging.INFO, datefmt="%Y-%m-%d %H:%M:%S")
@@ -46,11 +46,7 @@ logger = logging.getLogger("coh3_ranking.daily_main")
 
 def _resolve_daily_webhook(cfg: dict[str, Any]) -> str:
     """Usa DISCORD_DAILY_RECAP_WEBHOOK_URL se configurado; senão faz fallback para DISCORD_RANKING_WEBHOOK_URL."""
-    dedicated = os.environ.get("DISCORD_DAILY_RECAP_WEBHOOK_URL", "").strip()
-    if dedicated and validate_discord_webhook_url(dedicated):
-        return dedicated
-    fallback = str(cfg.get("discord_webhook_url") or "").strip()
-    return fallback if validate_discord_webhook_url(fallback) else ""
+    return resolve_discord_webhook(cfg, "DISCORD_DAILY_RECAP_WEBHOOK_URL")
 
 
 def _cleanup_daily_pending_deletes(
@@ -177,18 +173,9 @@ def run_daily_recap_sync(
         )
 
         if preview_dir is not None:
-            if preview_dir.is_symlink():
-                raise RuntimeError(f"Diretório de prévia não pode ser symlink: {preview_dir}")
-            preview_dir.mkdir(parents=True, exist_ok=True)
-            preview_root = preview_dir.resolve()
             ap = discord.get_avatar_provider(allow_network=not dry_run)
             atts = render_daily_recap_attachments(recap, avatar_provider=ap)
-            for fname, png_bytes, _ in atts:
-                safe_name = Path(fname).name
-                out_file = preview_root / safe_name
-                if out_file.is_symlink() or out_file.resolve().parent != preview_root:
-                    raise RuntimeError(f"Destino de prévia bloqueado por segurança: {fname}")
-                atomic_write_bytes(out_file, png_bytes)
+            preview_root = write_preview_attachments(preview_dir, atts)
             logger.info("Prévia do Boletim Diário renderizada (%d PNGs) em %s.", len(atts), preview_root)
 
         if dry_run:

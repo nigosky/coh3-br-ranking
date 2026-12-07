@@ -35,8 +35,9 @@ from anti_carry import (
     compute_carry_adjustment,
     evaluate_match_ally_carry,
     resolve_smurf_owner_name,
+    weighted_combat_avg,
 )
-from arranged_teams import Coh3StatsOpenDataClient
+from arranged_teams import Coh3StatsOpenDataClient, _normalize_unix_seconds
 from relic_ranking import (
     ALLOWED_RELIC_HOSTS,
     BASE_URL as RELIC_BASE_URL,
@@ -119,6 +120,10 @@ COHDB_PERF_MODE_TO_MODE: dict[str, str] = {
 
 # Somente filas oficiais de Automatch PvP (exclui custom=0 e skirmish/AI=5..16,101)
 AUTOMATCH_TYPE_TO_MODE: dict[int, str] = {
+    1: "1v1",
+    2: "2v2",
+    3: "3v3",
+    4: "4v4",
     20: "1v1",
     21: "2v2",
     22: "3v3",
@@ -211,8 +216,14 @@ def parse_cohdb_battlegroups_html(html_text: str) -> dict[str, dict[str, Any]]:
         m_sel = re.search(r"Selections\s+([\d,]{1,9})", clean)
         wins = int(m_rec.group(1)) if m_rec else 0
         losses = int(m_rec.group(2)) if m_rec else 0
-        sel = int(m_sel.group(1).replace(",", "")) if m_sel else (wins + losses)
-        wr = float(m_wr.group(1)) if m_wr else (100.0 * wins / max(1, wins + losses))
+        try:
+            sel = int(m_sel.group(1).replace(",", "")) if m_sel else (wins + losses)
+        except ValueError:
+            sel = wins + losses
+        try:
+            wr = float(m_wr.group(1)) if m_wr else (100.0 * wins / max(1, wins + losses))
+        except ValueError:
+            wr = 100.0 * wins / max(1, wins + losses)
         l30_w, l30_l = (int(m_l30.group(1)), int(m_l30.group(2))) if m_l30 else (0, 0)
 
         bgs[f"{race}|{bg_name}"] = {
@@ -655,7 +666,7 @@ def extract_automatch_combat_rows(
         return []
 
     match_id = int(match.get("id") or 0)
-    completion_ts = int(match.get("completiontime") or match.get("startgametime") or 0)
+    completion_ts = _normalize_unix_seconds(match.get("completiontime") or match.get("startgametime"))
     if match_id <= 0:
         return []
 
@@ -666,7 +677,10 @@ def extract_automatch_combat_rows(
     for mem in match.get("matchhistorymember") or []:
         if isinstance(mem, dict):
             mpid = int(mem.get("profile_id") or 0)
-            old_r = float(mem.get("oldrating") or 0.0)
+            try:
+                old_r = float(mem.get("oldrating") or 0.0)
+            except (TypeError, ValueError):
+                old_r = 0.0
             if mpid > 0 and old_r >= 500.0:
                 top_member_elo[mpid] = old_r
 
@@ -861,6 +875,9 @@ def extract_automatch_combat_rows(
     return out
 
 
+_RELIC_RECENT_RATE_LIMITER = RateLimiter(min_interval_sec=0.12)
+
+
 def _fetch_relic_recent_automatch_rows(
     profile_id: int,
     smurf_elo_map: dict[int, float] | None = None,
@@ -876,6 +893,7 @@ def _fetch_relic_recent_automatch_rows(
         headers={"User-Agent": "CoH3-BR-Ranking-Unificado/1.0", "Accept": "application/json", "Accept-Encoding": "gzip"},
     )
     try:
+        _RELIC_RECENT_RATE_LIMITER.wait()
         with opener.open(req, timeout=18.0) as resp:
             raw = read_bounded_http_body(resp, MAX_RELIC_RECENT_BYTES).decode("utf-8")
         data = json.loads(raw)
@@ -900,14 +918,7 @@ def summarize_combat_rows(rows: list[dict[str, Any]]) -> dict[int, dict[str, Any
         by_pid_all[pid].append(r)
         by_pid_fac[pid][fac].append(r)
 
-    def _wavg(items: list[dict[str, Any]], key: str, default: float = 0.0) -> float:
-        num = 0.0
-        den = 0.0
-        for x in items:
-            w = MODE_COMBAT_WEIGHT.get(str(x.get("mode") or ""), 0.5)
-            num += w * float(x.get(key, default) or 0.0)
-            den += w
-        return (num / den) if den > 0.0 else default
+    _wavg = weighted_combat_avg
 
     def _agg(items: list[dict[str, Any]]) -> dict[str, Any]:
         if not items:
@@ -1023,8 +1034,8 @@ def sync_bg_automatch_combat_stats(
     t0 = time.monotonic()
     if pending_days:
         logger.info("Battlegroups Automatch: varrendo %d dia(s) pendente(s) no COH3 Stats Open Data...", len(pending_days))
-        # Lotes paralelos respeitando orçamento de tempo
-        chunk_size = 6
+        # Lotes paralelos controlados (2 workers para evitar pico de memória/OOM com dumps de até 350 MB)
+        chunk_size = 2
         for idx in range(0, len(pending_days), chunk_size):
             if time.monotonic() - t0 >= max_scan_seconds:
                 logger.info("Orçamento de varredura Open Data para Battlegroups atingido (%.0fs); seguindo com cache.", max_scan_seconds)
@@ -1041,10 +1052,11 @@ def sync_bg_automatch_combat_stats(
                         if isinstance(m, dict):
                             rows.extend(extract_automatch_combat_rows(m, candidate_pids, smurf_elo_map=smurf_elo_map))
                     return dts, len(matches), rows
-                except Exception:
+                except Exception as exc:
+                    logger.warning("Falha ao processar dump Open Data (dia %d): %s", dts, redact_secrets(exc))
                     return dts, -1, []
 
-            with concurrent.futures.ThreadPoolExecutor(max_workers=min(6, len(chunk))) as ex:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=min(2, len(chunk))) as ex:
                 for dts, total_cnt, rows in ex.map(_scan_one, chunk):
                     if total_cnt >= 0:
                         if rows:
@@ -1319,9 +1331,9 @@ def compute_battlegroup_champions(
             else:
                 uncal = max(
                     (
-                        int(q.get("rating") or 0) + MODE_ELO_OFFSET[kq.split(":")[1]]
+                        int(q.get("rating") or 0) + MODE_ELO_OFFSET.get(kq.split(":")[1], -285.0)
                         for kq, q in (p.get("queues") or {}).items()
-                        if kq.startswith(fac + ":") and int(q.get("rating") or 0) > 0
+                        if ":" in kq and kq.startswith(fac + ":") and int(q.get("rating") or 0) > 0
                     ),
                     default=0.0,
                 )
@@ -1816,7 +1828,7 @@ def export_battlegroup_champions_files(
     atomic_write_text(json_path, json.dumps(clean_report, ensure_ascii=False, indent=2) + "\n")
 
     buf = io.StringIO()
-    writer = csv.writer(buf)
+    writer = csv.writer(buf, lineterminator="\n")
     writer.writerow(
         [
             "faccao",

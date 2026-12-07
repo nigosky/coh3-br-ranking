@@ -767,6 +767,8 @@ class DiscordRankingClient:
                 catalog_json_path=self.catalog_json_path,
                 allow_network=allow_network,
             )
+        else:
+            self._avatar_provider.allow_network = allow_network
         return self._avatar_provider
 
     def _request(
@@ -800,12 +802,20 @@ class DiscordRankingClient:
                 code = exc.code
                 try:
                     if code == 429:
+                        if attempt >= 2:
+                            raise RuntimeError("Rate limit persistente (HTTP 429) no Discord Webhook após 3 tentativas.") from None
                         retry_after = 2.0
                         try:
-                            err_json = json.loads(exc.read(4096).decode("utf-8"))
+                            err_raw = read_bounded_http_body(exc, 4096).decode("utf-8", errors="replace")
+                            err_json = json.loads(err_raw)
                             retry_after = min(max(float(err_json.get("retry_after", 2.0)), 0.5), 30.0)
                         except Exception:
-                            pass
+                            hdr_retry = exc.headers.get("Retry-After") if exc.headers else None
+                            if hdr_retry:
+                                try:
+                                    retry_after = min(max(float(hdr_retry), 0.5), 30.0)
+                                except ValueError:
+                                    pass
                         logger.warning("Rate limit no Discord Webhook; aguardando %.1fs...", retry_after)
                         time.sleep(retry_after + 0.2)
                         continue
@@ -816,7 +826,11 @@ class DiscordRankingClient:
                         return 404, None
                     if code in (400, 403) and method_upper == "DELETE":
                         return code, None
-                    err_body = redact_secrets(exc.read(1024).decode("utf-8", errors="replace"))
+                    try:
+                        err_raw = read_bounded_http_body(exc, 4096).decode("utf-8", errors="replace")[:1024]
+                    except Exception:
+                        err_raw = exc.read(1024).decode("utf-8", errors="replace")
+                    err_body = redact_secrets(err_raw)
                     raise RuntimeError(f"Erro HTTP {code} no Discord Webhook: {err_body}") from None
                 finally:
                     try:
@@ -1107,7 +1121,7 @@ class DiscordRankingClient:
             existing_message_id=existing_message_id,
             recreate_message=recreate_message,
             replace_existing=replace_existing,
-            pending_delete_key="pending_delete_ranking_ids",
+            pending_delete_key="pending_delete_bg_ids",
         )
 
     def post_daily_recap(
