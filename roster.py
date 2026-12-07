@@ -534,8 +534,9 @@ def refresh_suspected_foreign_br_pids(
     fetched = fetch_suspected_foreign_br_pids(url=url, local_path=local_path)
     if fetched is None:
         return False
-    EXCLUDED_SUSPECTED_FOREIGN_PIDS.clear()
+    to_remove = EXCLUDED_SUSPECTED_FOREIGN_PIDS - fetched
     EXCLUDED_SUSPECTED_FOREIGN_PIDS.update(fetched)
+    EXCLUDED_SUSPECTED_FOREIGN_PIDS.difference_update(to_remove)
     logger.info(
         "[FILTRO VPN/ESTRANGEIRO] %d perfil(is) suspeito(s)/confirmado(s) bloqueado(s) nos rankings até verificação.",
         len(EXCLUDED_SUSPECTED_FOREIGN_PIDS),

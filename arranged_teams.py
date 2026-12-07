@@ -284,11 +284,11 @@ def extract_brazilian_2v2_matches_from_dump(
                 country = "".join(ch for ch in raw_country if "a" <= ch <= "z")[:2]
                 steam_id = extract_steam_id(prof.get("name"))
 
-                old_r = mhm.get("oldrating")
-                if old_r is None or float(old_r or 0) <= 0:
-                    old_r = mhm.get("newrating")
                 try:
+                    old_r = mhm.get("oldrating")
                     rv = float(old_r or 0)
+                    if rv <= 0:
+                        rv = float(mhm.get("newrating") or 0)
                     if rv > 0:
                         ratings.append(rv)
                 except (TypeError, ValueError):
@@ -682,8 +682,10 @@ def sync_recent_brazilian_2v2_matches_from_relic(
         for st in data.get("leaderboardStats") or []:
             if not isinstance(st, dict):
                 continue
-            pid_v = sg_to_pid.get(int(st.get("statgroup_id", -1)))
-            lb_info = LEADERBOARD_ID_TO_MODE_FACTION.get(int(st.get("leaderboard_id", -1)))
+            sg_raw = st.get("statgroup_id")
+            lb_raw = st.get("leaderboard_id")
+            pid_v = sg_to_pid.get(int(sg_raw) if sg_raw is not None else -1)
+            lb_info = LEADERBOARD_ID_TO_MODE_FACTION.get(int(lb_raw) if lb_raw is not None else -1)
             if pid_v and lb_info and lb_info[0] == "2v2":
                 lmd = _normalize_unix_seconds(st.get("lastmatchdate"))
                 if lmd > out.get(pid_v, 0):

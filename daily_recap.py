@@ -496,6 +496,7 @@ def normalize_pvp_match(
     canonical_pid_map: dict[int, int],
     pid_map: dict[int, dict[str, Any]],
     steam_map: dict[str, dict[str, Any]],
+    manual_other_maps: tuple[dict[str, dict[str, Any]], dict[int, dict[str, Any]]] | None = None,
 ) -> dict[str, Any] | None:
     """Normaliza uma partida PvP automatch Steam da Relic API ou COH3 Stats Open Data."""
     matchtype_id = int(raw_match.get("matchtype_id", -1) or -1)
@@ -531,7 +532,9 @@ def normalize_pvp_match(
     max_gt = 0
     vp_from_counters: tuple[int, int] | None = None
     has_veterano = False
-    manual_steam_map, manual_pid_map = build_manual_other_br_lookup_maps()
+    manual_steam_map, manual_pid_map = (
+        manual_other_maps if manual_other_maps is not None else build_manual_other_br_lookup_maps()
+    )
 
     for rep in reports:
         if not isinstance(rep, dict):
@@ -707,10 +710,17 @@ def merge_and_filter_day_matches(
 ) -> list[dict[str, Any]]:
     """Normaliza, filtra pela janela BRT exata e deduplica partidas priorizando registros mais completos."""
     canonical_pid_map, pid_map, steam_map = _build_veterano_resolution(custom_players)
+    manual_other_maps = build_manual_other_br_lookup_maps()
     by_match_id: dict[int, dict[str, Any]] = {}
 
     for raw in raw_matches:
-        norm = normalize_pvp_match(raw, canonical_pid_map, pid_map, steam_map)
+        norm = normalize_pvp_match(
+            raw,
+            canonical_pid_map,
+            pid_map,
+            steam_map,
+            manual_other_maps=manual_other_maps,
+        )
         if norm is None:
             continue
         comp = norm["completion_ts"]

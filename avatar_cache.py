@@ -33,7 +33,7 @@ class RankingCacheDB:
         conn: sqlite3.Connection | None = getattr(self._local, "conn", None)
         if conn is not None:
             return conn
-        conn = sqlite3.connect(self.db_path, timeout=15.0)
+        conn = sqlite3.connect(self.db_path, timeout=15.0, check_same_thread=False)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA busy_timeout = 15000")
         conn.execute("PRAGMA temp_store = MEMORY")
@@ -473,32 +473,33 @@ class RankingCacheDB:
             return
         now_ts = int(updated_at if updated_at is not None else time.time())
         conn = self._connect()
-        existing = conn.execute(
-            "SELECT battlegroups_json, performance_json FROM bg_player_cache WHERE profile_id = ?",
-            (pid,),
-        ).fetchone()
-        bgs_str = (
-            json.dumps(battlegroups, ensure_ascii=False, separators=(",", ":"))
-            if battlegroups is not None
-            else (str(existing["battlegroups_json"]) if existing else "{}")
-        )
-        perf_str = (
-            json.dumps(performance, ensure_ascii=False, separators=(",", ":"))
-            if performance is not None
-            else (str(existing["performance_json"]) if existing else "{}")
-        )
-        with conn:
-            conn.execute(
-                """
-                INSERT INTO bg_player_cache (profile_id, battlegroups_json, performance_json, updated_at)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(profile_id) DO UPDATE SET
-                    battlegroups_json = excluded.battlegroups_json,
-                    performance_json = excluded.performance_json,
-                    updated_at = excluded.updated_at
-                """,
-                (pid, bgs_str, perf_str, now_ts),
-            )
+        with self._lock:
+            with conn:
+                existing = conn.execute(
+                    "SELECT battlegroups_json, performance_json FROM bg_player_cache WHERE profile_id = ?",
+                    (pid,),
+                ).fetchone()
+                bgs_str = (
+                    json.dumps(battlegroups, ensure_ascii=False, separators=(",", ":"))
+                    if battlegroups is not None
+                    else (str(existing["battlegroups_json"]) if existing else "{}")
+                )
+                perf_str = (
+                    json.dumps(performance, ensure_ascii=False, separators=(",", ":"))
+                    if performance is not None
+                    else (str(existing["performance_json"]) if existing else "{}")
+                )
+                conn.execute(
+                    """
+                    INSERT INTO bg_player_cache (profile_id, battlegroups_json, performance_json, updated_at)
+                    VALUES (?, ?, ?, ?)
+                    ON CONFLICT(profile_id) DO UPDATE SET
+                        battlegroups_json = excluded.battlegroups_json,
+                        performance_json = excluded.performance_json,
+                        updated_at = excluded.updated_at
+                    """,
+                    (pid, bgs_str, perf_str, now_ts),
+                )
 
     def get_processed_bg_days(self) -> set[int]:
         rows = self._connect().execute("SELECT day_ts FROM bg_combat_days").fetchall()
