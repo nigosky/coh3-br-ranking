@@ -207,7 +207,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          SECRET_PATTERN='(((ptb|canary)\.)?discord(app)?\.com/api/(v[0-9]+/)?webhooks/[0-9]+|STEAM_(WEB_)?API_KEY=[A-Za-z0-9]{16,}|[?&]key=[A-Za-z0-9]{16,64}|gh[pos]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (RSA|EC|OPENSSH|PRIVATE) KEY)'
+          SECRET_PATTERN='(((ptb|canary)\.)?discord(app)?\.com/api/(v[0-9]+/)?webhooks/[0-9]+|DISCORD_(RANKING_|DAILY_RECAP_|BATTLEGROUPS_)?WEBHOOK_URL=https://|STEAM_(WEB_)?API_KEY=[A-Za-z0-9]{16,}|[?&]key=[A-Za-z0-9]{16,64}|gh[posur]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (RSA|EC|OPENSSH|PRIVATE) KEY)'
 
           # Bloqueia qualquer URL real de webhook ou token antes de commitar (incluindo SQLite)
           if grep -RInE "${SECRET_PATTERN}" \
@@ -259,7 +259,7 @@ jobs:
           fi
 
           PENDING_DAILY="$(gh api 'repos/nigosky/coh3-br-ranking/actions/workflows/boletim_diario.yml/runs?per_page=10' \
-            --jq '[.workflow_runs[] | select(.status == "queued" or .status == "in_progress" or .status == "waiting")] | length')"
+            --jq '[.workflow_runs[] | select(.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "pending" or .status == "requested")] | length')"
           if [ "${PENDING_DAILY:-0}" -gt 0 ]; then
             echo "Ja existe ${PENDING_DAILY} execucao do Boletim Diario em fila/andamento; evitando duplicidade."
             exit 0
@@ -282,7 +282,7 @@ jobs:
           fi
 
           PENDING_BG="$(gh api 'repos/nigosky/coh3-br-ranking/actions/workflows/campeoes_battlegroups.yml/runs?per_page=10' \
-            --jq '[.workflow_runs[] | select(.status == "queued" or .status == "in_progress" or .status == "waiting")] | length')"
+            --jq '[.workflow_runs[] | select(.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "pending" or .status == "requested")] | length')"
           if [ "${PENDING_BG:-0}" -gt 0 ]; then
             echo "Ja existe ${PENDING_BG} execucao de Campeoes por Battlegroup em fila/andamento; evitando duplicidade."
             exit 0
@@ -303,7 +303,7 @@ jobs:
             {
               echo "### 🏆 CoH3 Brasil — Ranking Unificado BR"
               echo "- **Horário (BRT):** ${BRT_NOW} (${UTC_NOW})"
-              echo "- **Janela BRT:** \`${RANKING_SLOT:-N/D}\` • **Executado:** \`${SHOULD_RUN:-true}\`"
+              echo "- **Janela BRT:** \`${RANKING_SLOT:-N/D}\` • **Executado:** \`${SHOULD_RUN:-false}\`"
               echo "- **Agendamento:** 1x/dia após \`00:01 BRT\` (\`00:02\` + backups idempotentes \`00:37\` e \`02:17 BRT\`) + watchdog cruzado"
               echo "- **Painéis diários:** \`Ranking Unificado BR (Skill Points)\` + \`Times Arranjados 2v2 BR\` • *(Painel 3 Battlegroups: semanal todo sábado 12:00 BRT)*"
             } >> "${GITHUB_STEP_SUMMARY}"
