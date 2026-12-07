@@ -1,5 +1,5 @@
 {
-  "updated_at": 1796526476,
+  "updated_at": 1796612679,
   "methodology": "unified_skill_points_anchor_plus_secondary_bonus_no_smurf_merge",
   "anti_carry_version": "v4_shared_anticarry",
   "anti_carry_adjusted_players": 19,
@@ -15,8 +15,8 @@
   "secondary_bonus_rate": 0.15,
   "min_games_per_queue": 10,
   "total_players": 46,
-  "active_players": 33,
-  "inactive_players": 13,
+  "active_players": 32,
+  "inactive_players": 14,
   "smurf_accounts_count": 8,
   "rankings": [
     {
@@ -93,7 +93,7 @@
       "carry_risk": 0.0,
       "carry_sp_delta": 0.0,
       "carry_2v2_share": 0.0,
-      "avg_ally_elo_gap": -23.5,
+      "avg_ally_elo_gap": -12.1,
       "anchor_mode": "1v1",
       "anchor_score": 2146.0,
       "bonus_score": 285.3,
@@ -123,12 +123,12 @@
       },
       "valid_modes_count": 4,
       "max_elo": 1616,
-      "streak": -2,
-      "wins": 1048,
-      "losses": 645,
-      "total": 1693,
+      "streak": -1,
+      "wins": 1049,
+      "losses": 646,
+      "total": 1695,
       "ratio": 62,
-      "last_match_date": 1796519392,
+      "last_match_date": 1796610171,
       "is_custom": true,
       "is_br_roster": true,
       "inactive_fallback": false,
@@ -181,75 +181,17 @@
       },
       "valid_modes_count": 4,
       "max_elo": 1607,
-      "streak": 1,
-      "wins": 2177,
-      "losses": 1382,
-      "total": 3559,
+      "streak": 2,
+      "wins": 2183,
+      "losses": 1385,
+      "total": 3568,
       "ratio": 61,
-      "last_match_date": 1796506333,
+      "last_match_date": 1796605935,
       "is_custom": true,
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/639157",
       "br_rank": 3
-    },
-    {
-      "profile_id": 691,
-      "alias": "Vítor",
-      "current_alias": "Vítor",
-      "original_alias": "Vítor",
-      "steam_id": "76561198001604015",
-      "smurf_of": "",
-      "is_smurf": false,
-      "country": "br",
-      "is_expat": false,
-      "skill_points": 2352.9,
-      "raw_skill_points": 2352.9,
-      "carry_mult": 1.0,
-      "carry_risk": 0.0,
-      "carry_sp_delta": 0.0,
-      "carry_2v2_share": 3.2,
-      "avg_ally_elo_gap": -21.0,
-      "anchor_mode": "1v1",
-      "anchor_score": 2088.0,
-      "bonus_score": 264.9,
-      "mode_max_elos": {
-        "1v1": 1544,
-        "2v2": 1526,
-        "3v3": 1557,
-        "4v4": 1420
-      },
-      "mode_effective_elos": {
-        "1v1": 1544.0,
-        "2v2": 1526.0,
-        "3v3": 1557.0,
-        "4v4": 1420.0
-      },
-      "mode_best_factions": {
-        "1v1": "german",
-        "2v2": "american",
-        "3v3": "american",
-        "4v4": "american"
-      },
-      "mode_weighted_scores": {
-        "1v1": 2088.0,
-        "2v2": 1789.0,
-        "3v3": 1557.0,
-        "4v4": 1420.0
-      },
-      "valid_modes_count": 4,
-      "max_elo": 1557,
-      "streak": 1,
-      "wins": 716,
-      "losses": 365,
-      "total": 1081,
-      "ratio": 66,
-      "last_match_date": 1794173117,
-      "is_custom": true,
-      "is_br_roster": true,
-      "inactive_fallback": false,
-      "coh3stats_url": "https://coh3stats.com/players/691",
-      "br_rank": 4
     },
     {
       "profile_id": 1390350,
@@ -299,7 +241,7 @@
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/1390350",
-      "br_rank": 5
+      "br_rank": 4
     },
     {
       "profile_id": 1333418,
@@ -353,7 +295,7 @@
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/1333418",
-      "br_rank": 6
+      "br_rank": 5
     },
     {
       "profile_id": 366826,
@@ -365,8 +307,8 @@
       "is_smurf": false,
       "country": "us",
       "is_expat": true,
-      "skill_points": 2067.3,
-      "raw_skill_points": 2067.3,
+      "skill_points": 2066.5,
+      "raw_skill_points": 2066.5,
       "carry_mult": 1.0,
       "carry_risk": 0.0,
       "carry_sp_delta": 0.0,
@@ -374,17 +316,17 @@
       "avg_ally_elo_gap": -115.3,
       "anchor_mode": "4v4",
       "anchor_score": 1772.0,
-      "bonus_score": 295.3,
+      "bonus_score": 294.5,
       "mode_max_elos": {
         "1v1": 1308,
         "2v2": 1491,
-        "3v3": 1616,
+        "3v3": 1611,
         "4v4": 1772
       },
       "mode_effective_elos": {
         "1v1": 1308.0,
         "2v2": 1491.0,
-        "3v3": 1616.0,
+        "3v3": 1611.0,
         "4v4": 1772.0
       },
       "mode_best_factions": {
@@ -396,7 +338,7 @@
       "mode_weighted_scores": {
         "1v1": 1616.0,
         "2v2": 1736.5,
-        "3v3": 1616.0,
+        "3v3": 1611.0,
         "4v4": 1772.0
       },
       "valid_modes_count": 4,
@@ -411,7 +353,7 @@
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/366826",
-      "br_rank": 7
+      "br_rank": 6
     },
     {
       "profile_id": 991764,
@@ -469,7 +411,7 @@
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/991764",
-      "br_rank": 8
+      "br_rank": 7
     },
     {
       "profile_id": 31145,
@@ -481,25 +423,25 @@
       "is_smurf": false,
       "country": "br",
       "is_expat": false,
-      "skill_points": 2039.5,
-      "raw_skill_points": 2039.5,
+      "skill_points": 2041.0,
+      "raw_skill_points": 2041.0,
       "carry_mult": 1.0,
       "carry_risk": 0.0,
       "carry_sp_delta": 0.0,
       "carry_2v2_share": 11.3,
-      "avg_ally_elo_gap": -78.3,
+      "avg_ally_elo_gap": -80.3,
       "anchor_mode": "2v2",
-      "anchor_score": 1805.5,
+      "anchor_score": 1807.0,
       "bonus_score": 234.0,
       "mode_max_elos": {
         "1v1": 1248,
-        "2v2": 1537,
+        "2v2": 1538,
         "3v3": 1521,
         "4v4": 1543
       },
       "mode_effective_elos": {
         "1v1": 1248.0,
-        "2v2": 1537.0,
+        "2v2": 1538.0,
         "3v3": 1521.0,
         "4v4": 1543.0
       },
@@ -511,23 +453,23 @@
       },
       "mode_weighted_scores": {
         "1v1": 1496.0,
-        "2v2": 1805.5,
+        "2v2": 1807.0,
         "3v3": 1521.0,
         "4v4": 1543.0
       },
       "valid_modes_count": 4,
       "max_elo": 1543,
       "streak": 2,
-      "wins": 1506,
-      "losses": 1079,
-      "total": 2585,
+      "wins": 1508,
+      "losses": 1081,
+      "total": 2589,
       "ratio": 58,
-      "last_match_date": 1796526023,
+      "last_match_date": 1796560632,
       "is_custom": true,
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/31145",
-      "br_rank": 9
+      "br_rank": 8
     },
     {
       "profile_id": 1088455,
@@ -539,25 +481,25 @@
       "is_smurf": false,
       "country": "br",
       "is_expat": false,
-      "skill_points": 1974.9,
-      "raw_skill_points": 1974.9,
+      "skill_points": 1953.3,
+      "raw_skill_points": 1953.3,
       "carry_mult": 1.0,
       "carry_risk": 0.0,
       "carry_sp_delta": 0.0,
-      "carry_2v2_share": 17.2,
-      "avg_ally_elo_gap": -47.1,
+      "carry_2v2_share": 17.0,
+      "avg_ally_elo_gap": -43.8,
       "anchor_mode": "1v1",
-      "anchor_score": 1796.0,
-      "bonus_score": 178.9,
+      "anchor_score": 1772.0,
+      "bonus_score": 181.3,
       "mode_max_elos": {
-        "1v1": 1398,
-        "2v2": 1287,
+        "1v1": 1386,
+        "2v2": 1298,
         "3v3": 1408,
         "4v4": 1354
       },
       "mode_effective_elos": {
-        "1v1": 1398.0,
-        "2v2": 1287.0,
+        "1v1": 1386.0,
+        "2v2": 1298.0,
         "3v3": 1408.0,
         "4v4": 1354.0
       },
@@ -568,24 +510,24 @@
         "4v4": "american"
       },
       "mode_weighted_scores": {
-        "1v1": 1796.0,
-        "2v2": 1430.5,
+        "1v1": 1772.0,
+        "2v2": 1447.0,
         "3v3": 1408.0,
         "4v4": 1354.0
       },
       "valid_modes_count": 4,
       "max_elo": 1408,
-      "streak": 1,
-      "wins": 2012,
-      "losses": 1675,
-      "total": 3687,
+      "streak": -2,
+      "wins": 2014,
+      "losses": 1679,
+      "total": 3693,
       "ratio": 55,
-      "last_match_date": 1796512462,
+      "last_match_date": 1796588181,
       "is_custom": true,
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/1088455",
-      "br_rank": 10
+      "br_rank": 9
     },
     {
       "profile_id": 1005730,
@@ -603,7 +545,7 @@
       "carry_risk": 0.0,
       "carry_sp_delta": 0.0,
       "carry_2v2_share": 4.9,
-      "avg_ally_elo_gap": -198.4,
+      "avg_ally_elo_gap": -202.6,
       "anchor_mode": "2v2",
       "anchor_score": 1768.0,
       "bonus_score": 165.8,
@@ -639,7 +581,7 @@
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/1005730",
-      "br_rank": 11
+      "br_rank": 10
     },
     {
       "profile_id": 1114404,
@@ -697,7 +639,7 @@
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/1114404",
-      "br_rank": 12
+      "br_rank": 11
     },
     {
       "profile_id": 900358,
@@ -715,7 +657,7 @@
       "carry_risk": 0.0,
       "carry_sp_delta": 0.0,
       "carry_2v2_share": 0.6,
-      "avg_ally_elo_gap": -51.5,
+      "avg_ally_elo_gap": -50.3,
       "anchor_mode": "2v2",
       "anchor_score": 1580.5,
       "bonus_score": 189.9,
@@ -755,7 +697,7 @@
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/900358",
-      "br_rank": 13
+      "br_rank": 12
     },
     {
       "profile_id": 55693,
@@ -767,27 +709,27 @@
       "is_smurf": false,
       "country": "br",
       "is_expat": false,
-      "skill_points": 1673.6,
-      "raw_skill_points": 1732.0,
-      "carry_mult": 0.8425,
-      "carry_risk": 0.716,
-      "carry_sp_delta": -58.4,
-      "carry_2v2_share": 63.6,
+      "skill_points": 1669.9,
+      "raw_skill_points": 1697.3,
+      "carry_mult": 0.8403,
+      "carry_risk": 0.726,
+      "carry_sp_delta": -27.4,
+      "carry_2v2_share": 65.0,
       "avg_ally_elo_gap": -17.5,
       "anchor_mode": "1v1",
       "anchor_score": 1498.0,
-      "bonus_score": 175.6,
+      "bonus_score": 171.9,
       "mode_max_elos": {
         "1v1": 1249,
-        "2v2": 1355,
+        "2v2": 1331,
         "3v3": 1442,
         "4v4": 1390
       },
       "mode_effective_elos": {
         "1v1": 1249.0,
-        "2v2": 1313.3,
-        "3v3": 1366.0,
-        "4v4": 1334.5
+        "2v2": 1298.3,
+        "3v3": 1364.9,
+        "4v4": 1333.7
       },
       "mode_best_factions": {
         "1v1": "dak",
@@ -797,23 +739,23 @@
       },
       "mode_weighted_scores": {
         "1v1": 1498.0,
-        "2v2": 1469.95,
-        "3v3": 1366.0,
-        "4v4": 1334.5
+        "2v2": 1447.45,
+        "3v3": 1364.9,
+        "4v4": 1333.7
       },
       "valid_modes_count": 4,
       "max_elo": 1442,
-      "streak": 2,
-      "wins": 1067,
-      "losses": 868,
-      "total": 1935,
+      "streak": -1,
+      "wins": 1070,
+      "losses": 875,
+      "total": 1945,
       "ratio": 55,
-      "last_match_date": 1796526023,
+      "last_match_date": 1796612003,
       "is_custom": true,
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/55693",
-      "br_rank": 14
+      "br_rank": 13
     },
     {
       "profile_id": 110078,
@@ -831,7 +773,7 @@
       "carry_risk": 0.357,
       "carry_sp_delta": 0.0,
       "carry_2v2_share": 36.1,
-      "avg_ally_elo_gap": 26.0,
+      "avg_ally_elo_gap": 26.9,
       "anchor_mode": "1v1",
       "anchor_score": 1498.0,
       "bonus_score": 81.1,
@@ -862,16 +804,16 @@
       "valid_modes_count": 4,
       "max_elo": 1249,
       "streak": 1,
-      "wins": 4082,
-      "losses": 3909,
-      "total": 7991,
+      "wins": 4085,
+      "losses": 3915,
+      "total": 8000,
       "ratio": 51,
-      "last_match_date": 1796506456,
+      "last_match_date": 1796604661,
       "is_custom": true,
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/110078",
-      "br_rank": 15
+      "br_rank": 14
     },
     {
       "profile_id": 32922,
@@ -929,6 +871,64 @@
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/32922",
+      "br_rank": 15
+    },
+    {
+      "profile_id": 735940,
+      "alias": "Jimmy Duelista",
+      "current_alias": "Jimmy Duelista",
+      "original_alias": "Jimmy Duelista",
+      "steam_id": "76561198034510845",
+      "smurf_of": "",
+      "is_smurf": false,
+      "country": "br",
+      "is_expat": false,
+      "skill_points": 1518.3,
+      "raw_skill_points": 1518.3,
+      "carry_mult": 0.8424,
+      "carry_risk": 0.716,
+      "carry_sp_delta": 0.0,
+      "carry_2v2_share": 54.2,
+      "avg_ally_elo_gap": 94.7,
+      "anchor_mode": "1v1",
+      "anchor_score": 1448.0,
+      "bonus_score": 70.3,
+      "mode_max_elos": {
+        "1v1": 1224,
+        "2v2": 1108,
+        "3v3": 1143,
+        "4v4": 1164
+      },
+      "mode_effective_elos": {
+        "1v1": 1224.0,
+        "2v2": 1108.0,
+        "3v3": 1143.0,
+        "4v4": 1164.0
+      },
+      "mode_best_factions": {
+        "1v1": "american",
+        "2v2": "german",
+        "3v3": "american",
+        "4v4": "american"
+      },
+      "mode_weighted_scores": {
+        "1v1": 1448.0,
+        "2v2": 1162.0,
+        "3v3": 1143.0,
+        "4v4": 1164.0
+      },
+      "valid_modes_count": 4,
+      "max_elo": 1224,
+      "streak": 1,
+      "wins": 945,
+      "losses": 885,
+      "total": 1830,
+      "ratio": 52,
+      "last_match_date": 1796591882,
+      "is_custom": true,
+      "is_br_roster": true,
+      "inactive_fallback": false,
+      "coh3stats_url": "https://coh3stats.com/players/735940",
       "br_rank": 16
     },
     {
@@ -990,64 +990,6 @@
       "br_rank": 17
     },
     {
-      "profile_id": 735940,
-      "alias": "Jimmy Duelista",
-      "current_alias": "Jimmy Duelista",
-      "original_alias": "Jimmy Duelista",
-      "steam_id": "76561198034510845",
-      "smurf_of": "",
-      "is_smurf": false,
-      "country": "br",
-      "is_expat": false,
-      "skill_points": 1478.3,
-      "raw_skill_points": 1478.3,
-      "carry_mult": 0.8477,
-      "carry_risk": 0.692,
-      "carry_sp_delta": 0.0,
-      "carry_2v2_share": 54.2,
-      "avg_ally_elo_gap": 84.3,
-      "anchor_mode": "1v1",
-      "anchor_score": 1408.0,
-      "bonus_score": 70.3,
-      "mode_max_elos": {
-        "1v1": 1204,
-        "2v2": 1108,
-        "3v3": 1143,
-        "4v4": 1164
-      },
-      "mode_effective_elos": {
-        "1v1": 1204.0,
-        "2v2": 1108.0,
-        "3v3": 1143.0,
-        "4v4": 1164.0
-      },
-      "mode_best_factions": {
-        "1v1": "american",
-        "2v2": "german",
-        "3v3": "american",
-        "4v4": "american"
-      },
-      "mode_weighted_scores": {
-        "1v1": 1408.0,
-        "2v2": 1162.0,
-        "3v3": 1143.0,
-        "4v4": 1164.0
-      },
-      "valid_modes_count": 4,
-      "max_elo": 1204,
-      "streak": -1,
-      "wins": 944,
-      "losses": 885,
-      "total": 1829,
-      "ratio": 52,
-      "last_match_date": 1796504351,
-      "is_custom": true,
-      "is_br_roster": true,
-      "inactive_fallback": false,
-      "coh3stats_url": "https://coh3stats.com/players/735940",
-      "br_rank": 18
-    },
-    {
       "profile_id": 1022333,
       "alias": "gaules",
       "current_alias": "gaules",
@@ -1063,7 +1005,7 @@
       "carry_risk": 0.0,
       "carry_sp_delta": 0.0,
       "carry_2v2_share": 0.0,
-      "avg_ally_elo_gap": -55.7,
+      "avg_ally_elo_gap": -55.1,
       "anchor_mode": "3v3",
       "anchor_score": 1415.0,
       "bonus_score": 62.8,
@@ -1099,7 +1041,7 @@
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/1022333",
-      "br_rank": 19
+      "br_rank": 18
     },
     {
       "profile_id": 26910,
@@ -1111,25 +1053,25 @@
       "is_smurf": false,
       "country": "br",
       "is_expat": false,
-      "skill_points": 1444.1,
-      "raw_skill_points": 1599.0,
+      "skill_points": 1443.2,
+      "raw_skill_points": 1598.1,
       "carry_mult": 0.814,
       "carry_risk": 0.846,
       "carry_sp_delta": -154.9,
-      "carry_2v2_share": 30.6,
+      "carry_2v2_share": 30.9,
       "avg_ally_elo_gap": 125.3,
       "anchor_mode": "4v4",
       "anchor_score": 1319.5,
-      "bonus_score": 124.6,
+      "bonus_score": 123.7,
       "mode_max_elos": {
         "1v1": 1151,
-        "2v2": 1209,
+        "2v2": 1205,
         "3v3": 1271,
         "4v4": 1466
       },
       "mode_effective_elos": {
         "1v1": 1151.0,
-        "2v2": 1209.0,
+        "2v2": 1205.0,
         "3v3": 1215.2,
         "4v4": 1319.5
       },
@@ -1141,23 +1083,23 @@
       },
       "mode_weighted_scores": {
         "1v1": 1302.0,
-        "2v2": 1313.5,
+        "2v2": 1307.5,
         "3v3": 1215.2,
         "4v4": 1319.5
       },
       "valid_modes_count": 4,
       "max_elo": 1466,
       "streak": -1,
-      "wins": 1152,
-      "losses": 1012,
-      "total": 2164,
+      "wins": 1153,
+      "losses": 1014,
+      "total": 2167,
       "ratio": 53,
-      "last_match_date": 1796360946,
+      "last_match_date": 1796612003,
       "is_custom": true,
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/26910",
-      "br_rank": 20
+      "br_rank": 19
     },
     {
       "profile_id": 6557,
@@ -1175,7 +1117,7 @@
       "carry_risk": 0.599,
       "carry_sp_delta": -175.7,
       "carry_2v2_share": 83.1,
-      "avg_ally_elo_gap": 9.5,
+      "avg_ally_elo_gap": 5.9,
       "anchor_mode": "3v3",
       "anchor_score": 1321.7,
       "bonus_score": 93.0,
@@ -1215,7 +1157,7 @@
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/6557",
-      "br_rank": 21
+      "br_rank": 20
     },
     {
       "profile_id": 35952,
@@ -1273,7 +1215,7 @@
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/35952",
-      "br_rank": 22
+      "br_rank": 21
     },
     {
       "profile_id": 1487738,
@@ -1291,7 +1233,7 @@
       "carry_risk": 0.0,
       "carry_sp_delta": 0.0,
       "carry_2v2_share": 4.9,
-      "avg_ally_elo_gap": -198.4,
+      "avg_ally_elo_gap": -202.6,
       "anchor_mode": "4v4",
       "anchor_score": 1337.0,
       "bonus_score": 0.0,
@@ -1319,7 +1261,7 @@
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/1487738",
-      "br_rank": 23
+      "br_rank": 22
     },
     {
       "profile_id": 648514,
@@ -1331,27 +1273,27 @@
       "is_smurf": false,
       "country": "br",
       "is_expat": false,
-      "skill_points": 1312.1,
-      "raw_skill_points": 1413.2,
-      "carry_mult": 0.8837,
-      "carry_risk": 0.529,
-      "carry_sp_delta": -101.1,
-      "carry_2v2_share": 50.4,
-      "avg_ally_elo_gap": 80.3,
+      "skill_points": 1319.0,
+      "raw_skill_points": 1416.4,
+      "carry_mult": 0.889,
+      "carry_risk": 0.504,
+      "carry_sp_delta": -97.4,
+      "carry_2v2_share": 50.0,
+      "avg_ally_elo_gap": 72.1,
       "anchor_mode": "3v3",
-      "anchor_score": 1240.4,
-      "bonus_score": 71.7,
+      "anchor_score": 1244.2,
+      "bonus_score": 74.8,
       "mode_max_elos": {
         "1v1": 1039,
-        "2v2": 1143,
+        "2v2": 1157,
         "3v3": 1323,
         "4v4": 1309
       },
       "mode_effective_elos": {
         "1v1": 1039.0,
-        "2v2": 1112.8,
-        "3v3": 1240.4,
-        "4v4": 1230.5
+        "2v2": 1124.3,
+        "3v3": 1244.2,
+        "4v4": 1234.1
       },
       "mode_best_factions": {
         "1v1": "american",
@@ -1361,23 +1303,23 @@
       },
       "mode_weighted_scores": {
         "1v1": 1078.0,
-        "2v2": 1169.2,
-        "3v3": 1240.4,
-        "4v4": 1230.5
+        "2v2": 1186.45,
+        "3v3": 1244.2,
+        "4v4": 1234.1
       },
       "valid_modes_count": 4,
       "max_elo": 1323,
-      "streak": 2,
-      "wins": 1685,
-      "losses": 1694,
-      "total": 3379,
+      "streak": 3,
+      "wins": 1686,
+      "losses": 1696,
+      "total": 3382,
       "ratio": 50,
-      "last_match_date": 1796517092,
+      "last_match_date": 1796603805,
       "is_custom": true,
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/648514",
-      "br_rank": 24
+      "br_rank": 23
     },
     {
       "profile_id": 559962,
@@ -1389,15 +1331,15 @@
       "is_smurf": false,
       "country": "br",
       "is_expat": false,
-      "skill_points": 1312.0,
+      "skill_points": 1311.7,
       "raw_skill_points": 1381.0,
-      "carry_mult": 0.8081,
-      "carry_risk": 0.872,
-      "carry_sp_delta": -69.0,
+      "carry_mult": 0.8072,
+      "carry_risk": 0.876,
+      "carry_sp_delta": -69.3,
       "carry_2v2_share": 58.5,
-      "avg_ally_elo_gap": 167.0,
+      "avg_ally_elo_gap": 163.3,
       "anchor_mode": "2v2",
-      "anchor_score": 1231.9,
+      "anchor_score": 1231.6,
       "bonus_score": 80.1,
       "mode_max_elos": {
         "1v1": 1113,
@@ -1407,9 +1349,9 @@
       },
       "mode_effective_elos": {
         "1v1": 1113.0,
-        "2v2": 1154.6,
-        "3v3": 1155.7,
-        "4v4": 1152.5
+        "2v2": 1154.4,
+        "3v3": 1155.5,
+        "4v4": 1152.4
       },
       "mode_best_factions": {
         "1v1": "american",
@@ -1419,23 +1361,23 @@
       },
       "mode_weighted_scores": {
         "1v1": 1226.0,
-        "2v2": 1231.9,
-        "3v3": 1155.7,
-        "4v4": 1152.5
+        "2v2": 1231.6,
+        "3v3": 1155.5,
+        "4v4": 1152.4
       },
       "valid_modes_count": 4,
       "max_elo": 1195,
-      "streak": 1,
+      "streak": -1,
       "wins": 1358,
-      "losses": 1233,
-      "total": 2591,
+      "losses": 1234,
+      "total": 2592,
       "ratio": 52,
-      "last_match_date": 1796522630,
+      "last_match_date": 1796606017,
       "is_custom": true,
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/559962",
-      "br_rank": 25
+      "br_rank": 24
     },
     {
       "profile_id": 1226910,
@@ -1449,11 +1391,11 @@
       "is_expat": false,
       "skill_points": 1295.7,
       "raw_skill_points": 1295.7,
-      "carry_mult": 0.9584,
-      "carry_risk": 0.189,
+      "carry_mult": 0.9596,
+      "carry_risk": 0.184,
       "carry_sp_delta": 0.0,
       "carry_2v2_share": 0.0,
-      "avg_ally_elo_gap": 24.4,
+      "avg_ally_elo_gap": 23.3,
       "anchor_mode": "4v4",
       "anchor_score": 1263.0,
       "bonus_score": 32.7,
@@ -1479,17 +1421,17 @@
       },
       "valid_modes_count": 3,
       "max_elo": 1263,
-      "streak": 1,
-      "wins": 496,
-      "losses": 463,
-      "total": 959,
+      "streak": -1,
+      "wins": 497,
+      "losses": 464,
+      "total": 961,
       "ratio": 52,
-      "last_match_date": 1796514617,
+      "last_match_date": 1796581843,
       "is_custom": true,
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/1226910",
-      "br_rank": 26
+      "br_rank": 25
     },
     {
       "profile_id": 1143262,
@@ -1507,7 +1449,7 @@
       "carry_risk": 0.0,
       "carry_sp_delta": 0.0,
       "carry_2v2_share": 23.3,
-      "avg_ally_elo_gap": 6.2,
+      "avg_ally_elo_gap": 9.9,
       "anchor_mode": "4v4",
       "anchor_score": 1213.0,
       "bonus_score": 19.8,
@@ -1547,7 +1489,7 @@
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/1143262",
-      "br_rank": 27
+      "br_rank": 26
     },
     {
       "profile_id": 5768,
@@ -1559,27 +1501,27 @@
       "is_smurf": false,
       "country": "br",
       "is_expat": false,
-      "skill_points": 1220.8,
-      "raw_skill_points": 1220.8,
+      "skill_points": 1218.1,
+      "raw_skill_points": 1218.1,
       "carry_mult": 1.0,
       "carry_risk": 0.0,
       "carry_sp_delta": 0.0,
-      "carry_2v2_share": 16.1,
-      "avg_ally_elo_gap": 19.9,
+      "carry_2v2_share": 15.7,
+      "avg_ally_elo_gap": 22.4,
       "anchor_mode": "2v2",
       "anchor_score": 1190.5,
-      "bonus_score": 30.3,
+      "bonus_score": 27.6,
       "mode_max_elos": {
         "1v1": 1026,
         "2v2": 1127,
         "3v3": 1096,
-        "4v4": 1054
+        "4v4": 1036
       },
       "mode_effective_elos": {
         "1v1": 1026.0,
         "2v2": 1127.0,
         "3v3": 1096.0,
-        "4v4": 1054.0
+        "4v4": 1036.0
       },
       "mode_best_factions": {
         "1v1": "british",
@@ -1591,21 +1533,21 @@
         "1v1": 1052.0,
         "2v2": 1190.5,
         "3v3": 1096.0,
-        "4v4": 1054.0
+        "4v4": 1036.0
       },
       "valid_modes_count": 4,
       "max_elo": 1127,
-      "streak": 2,
-      "wins": 2435,
-      "losses": 2521,
-      "total": 4956,
+      "streak": 1,
+      "wins": 2441,
+      "losses": 2528,
+      "total": 4969,
       "ratio": 49,
-      "last_match_date": 1796514018,
+      "last_match_date": 1796603805,
       "is_custom": true,
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/5768",
-      "br_rank": 28
+      "br_rank": 27
     },
     {
       "profile_id": 1282592,
@@ -1617,27 +1559,27 @@
       "is_smurf": false,
       "country": "br",
       "is_expat": false,
-      "skill_points": 1205.4,
-      "raw_skill_points": 1237.3,
+      "skill_points": 1215.3,
+      "raw_skill_points": 1250.3,
       "carry_mult": 0.904,
       "carry_risk": 0.436,
-      "carry_sp_delta": -31.9,
+      "carry_sp_delta": -35.0,
       "carry_2v2_share": 37.2,
       "avg_ally_elo_gap": 19.2,
       "anchor_mode": "4v4",
-      "anchor_score": 1150.7,
+      "anchor_score": 1160.6,
       "bonus_score": 54.7,
       "mode_max_elos": {
         "1v1": 1061,
         "2v2": 1071,
         "3v3": 1160,
-        "4v4": 1179
+        "4v4": 1192
       },
       "mode_effective_elos": {
         "1v1": 1061.0,
         "2v2": 1071.0,
         "3v3": 1136.3,
-        "4v4": 1150.7
+        "4v4": 1160.6
       },
       "mode_best_factions": {
         "1v1": "dak",
@@ -1649,21 +1591,21 @@
         "1v1": 1122.0,
         "2v2": 1106.5,
         "3v3": 1136.3,
-        "4v4": 1150.7
+        "4v4": 1160.6
       },
       "valid_modes_count": 4,
-      "max_elo": 1179,
-      "streak": 2,
-      "wins": 861,
+      "max_elo": 1192,
+      "streak": 3,
+      "wins": 862,
       "losses": 854,
-      "total": 1715,
+      "total": 1716,
       "ratio": 50,
-      "last_match_date": 1796509211,
+      "last_match_date": 1796556894,
       "is_custom": true,
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/1282592",
-      "br_rank": 29
+      "br_rank": 28
     },
     {
       "profile_id": 944488,
@@ -1717,7 +1659,7 @@
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/944488",
-      "br_rank": 30
+      "br_rank": 29
     },
     {
       "profile_id": 337051,
@@ -1775,7 +1717,7 @@
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/337051",
-      "br_rank": 31
+      "br_rank": 30
     },
     {
       "profile_id": 13450,
@@ -1793,7 +1735,7 @@
       "carry_risk": 0.421,
       "carry_sp_delta": -35.8,
       "carry_2v2_share": 49.2,
-      "avg_ally_elo_gap": 10.6,
+      "avg_ally_elo_gap": 12.0,
       "anchor_mode": "3v3",
       "anchor_score": 1014.2,
       "bonus_score": 0.0,
@@ -1819,17 +1761,17 @@
       },
       "valid_modes_count": 3,
       "max_elo": 1050,
-      "streak": -2,
-      "wins": 1933,
+      "streak": 2,
+      "wins": 1935,
       "losses": 2098,
-      "total": 4031,
+      "total": 4033,
       "ratio": 48,
-      "last_match_date": 1796516524,
+      "last_match_date": 1796593071,
       "is_custom": true,
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/13450",
-      "br_rank": 32
+      "br_rank": 31
     },
     {
       "profile_id": 1097608,
@@ -1855,13 +1797,13 @@
         "1v1": 748,
         "2v2": 614,
         "3v3": 925,
-        "4v4": 872
+        "4v4": 850
       },
       "mode_effective_elos": {
         "1v1": 748.0,
         "2v2": 614.0,
         "3v3": 827.6,
-        "4v4": 803.8
+        "4v4": 793.9
       },
       "mode_best_factions": {
         "1v1": "german",
@@ -1873,20 +1815,78 @@
         "1v1": 496.0,
         "2v2": 421.0,
         "3v3": 827.6,
-        "4v4": 803.8
+        "4v4": 793.9
       },
       "valid_modes_count": 4,
       "max_elo": 925,
-      "streak": 1,
-      "wins": 371,
-      "losses": 557,
-      "total": 928,
+      "streak": -1,
+      "wins": 372,
+      "losses": 559,
+      "total": 931,
       "ratio": 40,
-      "last_match_date": 1796347456,
+      "last_match_date": 1796605708,
       "is_custom": true,
       "is_br_roster": true,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/1097608",
+      "br_rank": 32
+    },
+    {
+      "profile_id": 691,
+      "alias": "Vítor",
+      "current_alias": "Vítor",
+      "original_alias": "Vítor",
+      "steam_id": "76561198001604015",
+      "smurf_of": "",
+      "is_smurf": false,
+      "country": "br",
+      "is_expat": false,
+      "skill_points": 2352.9,
+      "raw_skill_points": 2352.9,
+      "carry_mult": 1.0,
+      "carry_risk": 0.0,
+      "carry_sp_delta": 0.0,
+      "carry_2v2_share": 3.2,
+      "avg_ally_elo_gap": -21.0,
+      "anchor_mode": "1v1",
+      "anchor_score": 2088.0,
+      "bonus_score": 264.9,
+      "mode_max_elos": {
+        "1v1": 1544,
+        "2v2": 1526,
+        "3v3": 1557,
+        "4v4": 1420
+      },
+      "mode_effective_elos": {
+        "1v1": 1544.0,
+        "2v2": 1526.0,
+        "3v3": 1557.0,
+        "4v4": 1420.0
+      },
+      "mode_best_factions": {
+        "1v1": "german",
+        "2v2": "american",
+        "3v3": "american",
+        "4v4": "american"
+      },
+      "mode_weighted_scores": {
+        "1v1": 2088.0,
+        "2v2": 1789.0,
+        "3v3": 1557.0,
+        "4v4": 1420.0
+      },
+      "valid_modes_count": 4,
+      "max_elo": 1557,
+      "streak": 1,
+      "wins": 716,
+      "losses": 365,
+      "total": 1081,
+      "ratio": 66,
+      "last_match_date": 1794173117,
+      "is_custom": true,
+      "is_br_roster": true,
+      "inactive_fallback": true,
+      "coh3stats_url": "https://coh3stats.com/players/691",
       "br_rank": 33
     },
     {
@@ -1905,7 +1905,7 @@
       "carry_risk": 0.0,
       "carry_sp_delta": 0.0,
       "carry_2v2_share": 4.9,
-      "avg_ally_elo_gap": -198.4,
+      "avg_ally_elo_gap": -202.6,
       "anchor_mode": "2v2",
       "anchor_score": 1462.0,
       "bonus_score": 0.0,
@@ -2009,7 +2009,7 @@
       "carry_risk": 0.0,
       "carry_sp_delta": 0.0,
       "carry_2v2_share": 4.9,
-      "avg_ally_elo_gap": -198.4,
+      "avg_ally_elo_gap": -202.6,
       "anchor_mode": "3v3",
       "anchor_score": 1183.0,
       "bonus_score": 19.3,
@@ -2425,11 +2425,11 @@
       "is_expat": false,
       "skill_points": 1000.0,
       "raw_skill_points": 1035.6,
-      "carry_mult": 0.8081,
-      "carry_risk": 0.872,
+      "carry_mult": 0.8072,
+      "carry_risk": 0.876,
       "carry_sp_delta": -35.6,
       "carry_2v2_share": 58.5,
-      "avg_ally_elo_gap": 167.0,
+      "avg_ally_elo_gap": 163.3,
       "anchor_mode": "4v4",
       "anchor_score": 1000.0,
       "bonus_score": 0.0,
@@ -2439,7 +2439,7 @@
         "4v4": 1035
       },
       "mode_effective_elos": {
-        "2v2": 810.8,
+        "2v2": 810.5,
         "3v3": 1000.0,
         "4v4": 1000.0
       },
@@ -2449,7 +2449,7 @@
         "4v4": "british"
       },
       "mode_weighted_scores": {
-        "2v2": 716.2,
+        "2v2": 715.75,
         "3v3": 1000.0,
         "4v4": 1000.0
       },
@@ -2483,7 +2483,7 @@
       "carry_risk": 0.0,
       "carry_sp_delta": 0.0,
       "carry_2v2_share": 4.9,
-      "avg_ally_elo_gap": -198.4,
+      "avg_ally_elo_gap": -202.6,
       "anchor_mode": "4v4",
       "anchor_score": 979.0,
       "bonus_score": 0.0,
@@ -2529,7 +2529,7 @@
       "carry_risk": 0.0,
       "carry_sp_delta": 0.0,
       "carry_2v2_share": 4.9,
-      "avg_ally_elo_gap": -198.4,
+      "avg_ally_elo_gap": -202.6,
       "anchor_mode": "4v4",
       "anchor_score": 931.0,
       "bonus_score": 0.0,
