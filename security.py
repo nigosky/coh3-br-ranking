@@ -23,6 +23,22 @@ SAFE_WEBHOOK_PLACEHOLDER = "COLE_AQUI_VIA_ENV_DISCORD_RANKING_WEBHOOK_URL"
 ALLOWED_DISCORD_HOSTS: frozenset[str] = frozenset(
     {"discord.com", "discordapp.com", "ptb.discord.com", "canary.discord.com"}
 )
+ALLOWED_STEAM_AVATAR_HOSTS: frozenset[str] = frozenset(
+    {
+        "avatars.steamstatic.com",
+        "avatars.akamai.steamstatic.com",
+        "avatars.cloudflare.steamstatic.com",
+        "avatars.fastly.steamstatic.com",
+        "steamcdn-a.akamaihd.net",
+        "cdn.akamai.steamstatic.com",
+    }
+)
+SAFE_AVATAR_EXT_RE = re.compile(r"\.(?:jpg|jpeg|png|webp)\Z", re.IGNORECASE)
+SAFE_AVATAR_PATH_RE = re.compile(
+    r"\A/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:jpg|jpeg|png|webp)\Z",
+    re.IGNORECASE,
+)
+MAX_STEAM_AVATAR_URL_LEN = 512
 
 WEBHOOK_PATH_RE = re.compile(r"^/api/(?:v\d+/)?webhooks/\d{15,25}/[A-Za-z0-9_-]{20,120}$")
 WEBHOOK_REQUEST_PATH_RE = re.compile(
@@ -235,6 +251,42 @@ def validate_discord_webhook_url(url: str, allow_message_subpath: bool = False) 
         return True
     except ValueError:
         return False
+
+
+def validate_steam_avatar_url(raw_url: Any) -> str:
+    """
+    Valida estritamente URL pública de avatar na Steam CDN (HTTPS, host oficial, porta 443,
+    ASCII puro, sem credenciais, query, fragmento, parâmetros ';', traversal ou caracteres
+    de controle, e extensão de imagem segura). Retorna a URL limpa ou string vazia.
+    """
+    if not isinstance(raw_url, str):
+        return ""
+    clean = raw_url.strip(" ")
+    if (
+        not clean
+        or len(clean) > MAX_STEAM_AVATAR_URL_LEN
+        or not clean.isascii()
+        or URL_FORBIDDEN_CHARS_RE.search(clean)
+        or any(ch in clean for ch in ("?", "#", ";", "\\"))
+    ):
+        return ""
+    try:
+        parsed = validate_https_endpoint(
+            clean,
+            ALLOWED_STEAM_AVATAR_HOSTS,
+            path_prefix="/",
+            path_regex=SAFE_AVATAR_PATH_RE,
+        )
+    except ValueError:
+        return ""
+    host = (parsed.hostname or "").lower()
+    if parsed.netloc.lower() not in (host, f"{host}:443"):
+        return ""
+    if parsed.params or parsed.query or parsed.fragment:
+        return ""
+    if not SAFE_AVATAR_EXT_RE.search(parsed.path):
+        return ""
+    return clean
 
 
 def read_bounded_http_body(resp: Any, max_bytes: int) -> bytes:
