@@ -10,6 +10,8 @@ import logging
 import os
 import sys
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -276,6 +278,27 @@ def _render_all_panel_attachments(
     return atts
 
 
+@contextmanager
+def _export_avatars_on_exit(db: RankingCacheDB, data_dir: Path) -> Iterator[None]:
+    """Garante exportação atômica de avatars_br.json ao sair do bloco SQLite sem mascarar erros nem abortar estado."""
+    try:
+        yield
+    finally:
+        avatars_path = data_dir / "avatars_br.json"
+        try:
+            summary = db.export_avatars_json(avatars_path)
+            logger.info(
+                "Avatares Steam exportados: %d entradas em %s.",
+                int(summary.get("total_avatars") or 0),
+                avatars_path.name,
+            )
+        except Exception as exc:
+            logger.warning(
+                "Falha ao exportar avatars_br.json; mantendo snapshot anterior se existir: %s",
+                redact_secrets(exc),
+            )
+
+
 def run_ranking_sync(
     config_path: Path,
     force: bool = False,
@@ -340,7 +363,7 @@ def run_ranking_sync(
     custom_sids = {extract_steam_id(cp.get("steam_id")) for cp in custom_players if extract_steam_id(cp.get("steam_id"))}
     bg_lookback_days = max(14, min(90, int(cfg.get("battlegroup_lookback_days", DEFAULT_BG_LOOKBACK_DAYS))))
 
-    with RankingCacheDB(db_path) as db:
+    with RankingCacheDB(db_path) as db, _export_avatars_on_exit(db, data_dir):
         db.prune_expired_avatars()
 
         # Coleta incremental de TODO o histórico (COH3 Stats Open Data) + partidas recentes em tempo real (Relic Live API)

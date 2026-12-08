@@ -3,11 +3,36 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import threading
 import time
 from pathlib import Path
 from typing import Any
+
+from security import atomic_write_text, validate_steam_avatar_url
+
+_STEAM_ID64_RE = re.compile(r"\A7656119[0-9]{10}\Z")
+_ASCII_DIGITS_RE = re.compile(r"\A[0-9]{1,19}\Z")
+_AVATARS_EXPORT_SOURCE = "ranking_cache.db:player_avatars"
+_SELECT_PLAYER_AVATARS_SQL = (
+    "SELECT steam_id, profile_id, avatar_url, updated_at "
+    "FROM player_avatars "
+    "ORDER BY updated_at DESC, steam_id ASC"
+)
+
+
+def _parse_nonneg_int(value: Any) -> int:
+    """Converte int/string ASCII de dígitos em inteiro >= 0, rejeitando bool, float, negativos e strings inválidas."""
+    if value is None or isinstance(value, bool):
+        return 0
+    if isinstance(value, int):
+        return value if value > 0 else 0
+    if isinstance(value, str):
+        text = value.strip(" \t")
+        if _ASCII_DIGITS_RE.fullmatch(text):
+            return int(text)
+    return 0
 
 
 class RankingCacheDB:
@@ -309,6 +334,60 @@ class RankingCacheDB:
         with conn:
             cur = conn.execute("DELETE FROM player_avatars WHERE updated_at < ?", (cutoff,))
             return int(cur.rowcount or 0)
+
+    def export_avatars_json(self, json_path: str | Path) -> dict[str, Any]:
+        """Exporta URLs HTTPS validadas de avatares Steam para JSON determinístico (sem blobs PNG)."""
+        target = Path(json_path)
+        rows = self._connect().execute(_SELECT_PLAYER_AVATARS_SQL).fetchall()
+
+        candidates: list[tuple[int, str, str, int, str]] = []
+        for row in rows:
+            clean_url = validate_steam_avatar_url(row["avatar_url"])
+            if not clean_url:
+                continue
+            raw_sid = row["steam_id"]
+            sid = raw_sid if isinstance(raw_sid, str) and _STEAM_ID64_RE.fullmatch(raw_sid) else ""
+            pid = _parse_nonneg_int(row["profile_id"])
+            if not sid and pid <= 0:
+                continue
+            ts = _parse_nonneg_int(row["updated_at"])
+            raw_sid_key = raw_sid if isinstance(raw_sid, str) else ("" if raw_sid is None else str(raw_sid))
+            candidates.append((ts, raw_sid_key, sid, pid, clean_url))
+
+        # Evita inversão TEXT > INTEGER do SQLite e garante desempate determinístico por steam_id ASC
+        # mesmo quando valores inválidos/negativos são normalizados para updated_at = 0.
+        candidates.sort(key=lambda item: (-item[0], item[1]))
+
+        by_steam_id: dict[str, str] = {}
+        by_profile_id: dict[str, str] = {}
+        total_avatars = 0
+        max_updated_at = 0
+
+        for ts, _raw_sid_key, sid, pid, clean_url in candidates:
+            indexed = False
+            if sid and sid not in by_steam_id:
+                by_steam_id[sid] = clean_url
+                indexed = True
+            if pid > 0:
+                pid_key = str(pid)
+                if pid_key not in by_profile_id:
+                    by_profile_id[pid_key] = clean_url
+                    indexed = True
+            if not indexed:
+                continue
+            total_avatars += 1
+            if ts > max_updated_at:
+                max_updated_at = ts
+
+        payload: dict[str, Any] = {
+            "updated_at": max_updated_at,
+            "source": _AVATARS_EXPORT_SOURCE,
+            "total_avatars": total_avatars,
+            "by_profile_id": {k: by_profile_id[k] for k in sorted(by_profile_id, key=int)},
+            "by_steam_id": {k: by_steam_id[k] for k in sorted(by_steam_id)},
+        }
+        atomic_write_text(target, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+        return payload
 
     def get_processed_arranged_days(self) -> set[int]:
         rows = self._connect().execute("SELECT day_ts FROM arranged_processed_days").fetchall()

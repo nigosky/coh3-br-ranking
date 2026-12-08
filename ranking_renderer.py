@@ -23,13 +23,16 @@ from PIL import Image, ImageDraw, ImageFont
 from relic_ranking import ALLOWED_RELIC_HOSTS, BASE_URL as RELIC_BASE_URL
 from roster import CORE_BR_ROSTER, MANUAL_OTHER_BR_ALIASES, STEAM_ID64_VALID_RE, count_unique_roster_players
 from security import (
+    ALLOWED_STEAM_AVATAR_HOSTS,
     BRT_TZ,
+    SAFE_AVATAR_EXT_RE,
     build_no_redirect_https_opener,
     create_hardened_ssl_context,
     read_bounded_http_body,
     redact_secrets,
     strip_unsafe_chars,
     validate_https_endpoint,
+    validate_steam_avatar_url,
 )
 
 # Proteção estrita contra Decompression Bomb (CWE-409)
@@ -63,20 +66,8 @@ STEAM_XML_AVATAR_FULL_RE = re.compile(
     r"<avatarFull>\s*<!\[CDATA\[(https://[^\s\]]+)\]\]>\s*</avatarFull>",
     re.IGNORECASE,
 )
-SAFE_AVATAR_EXT_RE = re.compile(r"\.(?:jpg|jpeg|png|webp)$", re.IGNORECASE)
-
 ALLOWED_STEAM_API_HOSTS: frozenset[str] = frozenset({"api.steampowered.com"})
 ALLOWED_STEAM_XML_HOSTS: frozenset[str] = frozenset({"steamcommunity.com"})
-ALLOWED_STEAM_AVATAR_HOSTS: frozenset[str] = frozenset(
-    {
-        "avatars.steamstatic.com",
-        "avatars.akamai.steamstatic.com",
-        "avatars.cloudflare.steamstatic.com",
-        "avatars.fastly.steamstatic.com",
-        "steamcdn-a.akamaihd.net",
-        "cdn.akamai.steamstatic.com",
-    }
-)
 ALLOWED_DECODER_FORMATS: frozenset[str] = frozenset({"JPEG", "PNG", "WEBP", "GIF"})
 
 HAS_CJK_RE = re.compile(
@@ -435,17 +426,9 @@ class SteamAvatarProvider:
             return looked_up
         return ""
 
-    def _validate_steam_avatar_url(self, raw_url: str) -> str:
-        clean = str(raw_url or "").strip()
-        if not clean:
-            return ""
-        try:
-            parsed_av = validate_https_endpoint(clean, ALLOWED_STEAM_AVATAR_HOSTS)
-            if parsed_av.query or parsed_av.fragment or not SAFE_AVATAR_EXT_RE.search(parsed_av.path):
-                return ""
-            return clean
-        except ValueError:
-            return ""
+    @staticmethod
+    def _validate_steam_avatar_url(raw_url: str) -> str:
+        return validate_steam_avatar_url(raw_url)
 
     def _download_and_normalize_avatar(self, avatar_url: str) -> tuple[str, bytes] | None:
         valid_url = self._validate_steam_avatar_url(avatar_url)
