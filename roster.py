@@ -104,8 +104,6 @@ CORE_BR_ROSTER: list[dict[str, Any]] = [
     {"profile_id": 35952, "steam_id": "76561198121484554", "original_alias": "Sauronzinho"},
     {"profile_id": 900358, "steam_id": "76561198070545853", "original_alias": "Margheriti"},
     {"profile_id": 691, "steam_id": "76561198001604015", "original_alias": "Vítor"},
-    {"profile_id": 5768, "steam_id": "76561198205052385", "original_alias": "The Dog"},
-    {"profile_id": 13450, "steam_id": "76561198284234077", "original_alias": "7 DIVISAO PHANTOM"},
     {"profile_id": 944488, "steam_id": "76561198063124280", "original_alias": "gbytes™"},
     {"profile_id": 21206, "steam_id": "76561198061434984", "original_alias": "hjax"},
     {"profile_id": 1114404, "steam_id": "76561198024118058", "original_alias": "Vikitor"},
@@ -377,6 +375,9 @@ MANUAL_OTHER_BR_ALIASES: list[dict[str, Any]] = [
     {"profile_id": 1168460, "steam_id": "76561198012821540", "original_alias": "Nonô", "country": "ca", "known_aliases": ["Killer_BR", "Nonô"]},
     {"profile_id": 11033, "steam_id": "76561198009533220", "original_alias": "Coka", "country": "jp"},
     {"profile_id": 24963, "steam_id": "76561197987674520", "original_alias": "Eduardo A.", "country": "sa"},
+    {"profile_id": 5768, "steam_id": "76561198205052385", "original_alias": "The Dog", "country": "br"},
+    {"profile_id": 13450, "steam_id": "76561198284234077", "original_alias": "7 DIVISAO PHANTOM", "country": "br"},
+    {"profile_id": 5288, "steam_id": "76561198010608649", "original_alias": "MW (MostWanted)", "country": "br", "known_aliases": ["MW", "MostWanted", "MW (MostWanted)"]},
 ]
 
 FALLBACK_MANUAL_OTHER_BR_ALIASES: list[dict[str, Any]] = [dict(row) for row in MANUAL_OTHER_BR_ALIASES]
