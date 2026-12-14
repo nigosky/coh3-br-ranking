@@ -452,7 +452,7 @@ class TestDailyRecapLogicAndScoring(unittest.TestCase):
             "startgametime": ts + 100 - 1500,
             "completiontime": ts + 100,
             "matchhistoryreportresults": [
-                _make_report(5768, 0, 129494, True, "The Dog", "br", 1450, 1465, 16000, 1500),
+                _make_report(1088455, 0, 129494, True, "luiz_fmh", "br", 1450, 1465, 16000, 1500),
                 _make_report(915201, 0, 197345, True, "Ally1", "us", 1440, 1455, 15000, 1500),
                 _make_report(915202, 0, 129494, True, "Ally2", "ca", 1430, 1445, 15000, 1500),
                 _make_report(915203, 0, 197345, True, "Ally3", "fr", 1420, 1435, 14500, 1500),
@@ -543,7 +543,7 @@ class TestDailyRecapLogicAndScoring(unittest.TestCase):
             "startgametime": ts + 200 - 2700,
             "completiontime": ts + 200,
             "matchhistoryreportresults": [
-                _make_report(5768, 0, 129494, True, "The Dog", "br", 1450, 1465, 22000, 2700, vp0=15, vp1=0),
+                _make_report(1088455, 0, 129494, True, "luiz_fmh", "br", 1450, 1465, 22000, 2700, vp0=15, vp1=0),
                 _make_report(920201, 0, 197345, True, "Ally1", "us", 1440, 1455, 20000, 2700, vp0=15, vp1=0),
                 _make_report(920202, 0, 129494, True, "Ally2", "ca", 1430, 1445, 21000, 2700, vp0=15, vp1=0),
                 _make_report(920203, 0, 197345, True, "Ally3", "fr", 1420, 1435, 19000, 2700, vp0=15, vp1=0),
@@ -692,7 +692,7 @@ class TestDailyRecapLogicAndScoring(unittest.TestCase):
             "startgametime": ts - 2800,
             "completiontime": ts,
             "matchhistoryreportresults": [
-                _make_report(5768, 0, 129494, True, "The Dog", "br", 1500, 1515, 25000, 2800, vp0=12, vp1=0),
+                _make_report(1088455, 0, 129494, True, "luiz_fmh", "br", 1500, 1515, 25000, 2800, vp0=12, vp1=0),
                 _make_report(337051, 0, 197345, True, "Maiti", "br", 1500, 1515, 24000, 2800, vp0=12, vp1=0),
                 _make_report(930101, 0, 129494, True, "RandomA", "us", 1500, 1515, 22000, 2800, vp0=12, vp1=0),
                 _make_report(930102, 0, 197345, True, "RandomB", "de", 1500, 1515, 22000, 2800, vp0=12, vp1=0),
@@ -726,7 +726,7 @@ class TestDailyRecapLogicAndScoring(unittest.TestCase):
             "startgametime": ts + 200 - 1600,
             "completiontime": ts + 200,
             "matchhistoryreportresults": [
-                _make_report(5768, 0, 129494, True, "The Dog", "br", 1460, 1475, 15000, 1600),
+                _make_report(1088455, 0, 129494, True, "luiz_fmh", "br", 1460, 1475, 15000, 1600),
                 _make_report(930301, 0, 197345, True, "Ally1", "us", 1450, 1465, 14000, 1600),
                 _make_report(930302, 0, 129494, True, "Ally2", "ca", 1450, 1465, 14000, 1600),
                 _make_report(930303, 0, 197345, True, "Ally3", "gb", 1450, 1465, 14000, 1600),
