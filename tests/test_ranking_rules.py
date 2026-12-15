@@ -270,7 +270,7 @@ class TestRosterRules(unittest.TestCase):
         # 2b. Seções 'monitorados' + 'outros_br_emigrados' + legado 'manual_other_br' lidas sem duplicatas (185 entradas no fallback)
         from roster import FALLBACK_EXCLUDED_SUSPECTED_FOREIGN_PIDS
 
-        self.assertEqual(len(FALLBACK_MANUAL_OTHER_BR_ALIASES), 188)
+        self.assertEqual(len(FALLBACK_MANUAL_OTHER_BR_ALIASES), 190)
         self.assertNotIn(448521, FALLBACK_EXCLUDED_SUSPECTED_FOREIGN_PIDS)
         other_fb = {int(r["profile_id"]): r for r in FALLBACK_MANUAL_OTHER_BR_ALIASES}
         self.assertEqual(other_fb[6880]["original_alias"], "ArguS (VonDun)")
@@ -290,6 +290,14 @@ class TestRosterRules(unittest.TestCase):
         self.assertEqual(other_fb[720147]["original_alias"], "アリス (Smurf: icemaker)")
         self.assertEqual(other_fb[720147].get("smurf_of"), "icemaker")
         self.assertEqual(KNOWN_SMURF_PIDS.get(720147), "icemaker")
+        self.assertEqual(other_fb[58933]["original_alias"], 'Mister "Generic" (Smurf: icemaker)')
+        self.assertEqual(other_fb[58933].get("smurf_of"), "icemaker")
+        self.assertEqual(KNOWN_SMURF_PIDS.get(58933), "icemaker")
+        self.assertEqual(other_fb[1252534]["original_alias"], "Baldi")
+        self.assertFalse(other_fb[1252534].get("smurf_of"))
+        self.assertEqual(other_fb[1213403]["original_alias"], "KV1 (Smurf: Baldi)")
+        self.assertEqual(other_fb[1213403].get("smurf_of"), "Baldi")
+        self.assertEqual(KNOWN_SMURF_PIDS.get(1213403), "Baldi")
         self.assertEqual(other_fb[1292305]["original_alias"], "rafaeldjx42 (Smurf: rafaeldjx)")
         self.assertEqual(other_fb[1292305].get("smurf_of"), "rafaeldjx")
         self.assertEqual(KNOWN_SMURF_PIDS.get(1292305), "rafaeldjx")

@@ -56,8 +56,10 @@ KNOWN_SMURF_PIDS: dict[int, str] = {
     1297804: "『V』SKOBADARK",  # Leite Moço
     1076221: "Colossus",        # Lucielle
     720147: "icemaker",         # アリス
+    58933: "icemaker",          # Mister "Generic"
     1292305: "rafaeldjx",       # rafaeldjx42
     1467829: "Xampoo",          # XAMPUZINHO
+    1213403: "Baldi",           # KV1
 }
 
 

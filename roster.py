@@ -237,7 +237,7 @@ MANUAL_OTHER_BR_ALIASES: list[dict[str, Any]] = [
     {"profile_id": 1356223, "steam_id": "76561198188738303", "original_alias": "Manu-chan", "known_aliases": ["Manu-chan", "Silencer..."]},
     {"profile_id": 1402500, "steam_id": "76561198274006807", "original_alias": "MiiNu <3"},
     {"profile_id": 197937, "steam_id": "76561198066944603", "original_alias": "Armaddin", "known_aliases": ["Armaddin", "Armadin"]},
-    {"profile_id": 58933, "steam_id": "76561198209825195", "original_alias": "Mister \"Generic\"", "known_aliases": ["Mister \"Generic\"", "General Cris.P.Bacon", "SS-Verwaltung von Paris [TNO]", "Lieutenant Moe Ron"]},
+    {"profile_id": 58933, "steam_id": "76561198209825195", "original_alias": "Mister \"Generic\" (Smurf: icemaker)", "smurf_of": "icemaker", "known_aliases": ["Mister \"Generic\"", "General Cris.P.Bacon", "SS-Verwaltung von Paris [TNO]", "Lieutenant Moe Ron", "Mister \"Generic\" (Smurf: icemaker)"]},
     {"profile_id": 11180, "steam_id": "76561197982280686", "original_alias": "Brujoga", "known_aliases": ["Brujoga", "Brujoga10"]},
     {"profile_id": 207342, "steam_id": "76561197961608539", "original_alias": "AkvaBr", "known_aliases": ["AkvaBr", "AkvaBr_TTV", "Akva"]},
     {"profile_id": 703146, "steam_id": "76561198217753836", "original_alias": "viperking", "known_aliases": ["viperking", "Manicômio", "Edu"]},
@@ -378,6 +378,8 @@ MANUAL_OTHER_BR_ALIASES: list[dict[str, Any]] = [
     {"profile_id": 5768, "steam_id": "76561198205052385", "original_alias": "The Dog", "country": "br"},
     {"profile_id": 13450, "steam_id": "76561198284234077", "original_alias": "7 DIVISAO PHANTOM", "country": "br"},
     {"profile_id": 5288, "steam_id": "76561198010608649", "original_alias": "MW (MostWanted)", "country": "br", "known_aliases": ["MW", "MostWanted", "MW (MostWanted)"]},
+    {"profile_id": 1252534, "steam_id": "76561197986354381", "original_alias": "Baldi", "country": "br"},
+    {"profile_id": 1213403, "steam_id": "76561199827505463", "original_alias": "KV1 (Smurf: Baldi)", "smurf_of": "Baldi", "country": "br", "known_aliases": ["KV1", "KV1 (Smurf: Baldi)"]},
 ]
 
 FALLBACK_MANUAL_OTHER_BR_ALIASES: list[dict[str, Any]] = [dict(row) for row in MANUAL_OTHER_BR_ALIASES]

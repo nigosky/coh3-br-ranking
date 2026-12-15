@@ -199,6 +199,7 @@ jobs:
           fi
 
           python3 run_ranking.py "${ARGS[@]}"
+          python3 vac_bans.py || echo "::warning::Falha nao-bloqueante ao sincronizar vac_bans_br.json."
 
       - name: Auditoria anti-vazamento e persistencia de estado
         if: steps.guard.outputs.should_run == 'true'
@@ -211,13 +212,13 @@ jobs:
 
           # Bloqueia qualquer URL real de webhook ou token antes de commitar (incluindo SQLite)
           if grep -RInE "${SECRET_PATTERN}" \
-            config.json *.py ranking_unificado_br.* jogadores_br_steam.* times_arranjados_2v2_br.* campeoes_battlegroups_br.* 2>/dev/null \
+            config.json *.py ranking_unificado_br.* jogadores_br_steam.* times_arranjados_2v2_br.* campeoes_battlegroups_br.* vac_bans_br.json 2>/dev/null \
             || ([ -f ranking_cache.db ] && grep -aEq "${SECRET_PATTERN}" ranking_cache.db); then
             echo "::error::Bloqueio de seguranca: padrao de credencial detectado em arquivo rastreado!"
             exit 1
           fi
 
-          for f in config.json ranking_cache.db ranking_unificado_br.json ranking_unificado_br.csv jogadores_br_steam.json jogadores_br_steam.csv times_arranjados_2v2_br.json times_arranjados_2v2_br.csv campeoes_battlegroups_br.json campeoes_battlegroups_br.csv; do
+          for f in config.json ranking_cache.db ranking_unificado_br.json ranking_unificado_br.csv jogadores_br_steam.json jogadores_br_steam.csv times_arranjados_2v2_br.json times_arranjados_2v2_br.csv campeoes_battlegroups_br.json campeoes_battlegroups_br.csv vac_bans_br.json; do
             if [ -f "$f" ]; then
               git add -- "$f"
             fi
