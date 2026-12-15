@@ -16,6 +16,7 @@ on:
       - main
     paths:
       - "comebacks.py"
+      - "vac_bans.py"
       - "tests/test_comebacks.py"
       - ".github/workflows/rotina_retornos_diaria.yml"
   workflow_dispatch:
@@ -46,7 +47,7 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: |
           set -euo pipefail
-          python3 -m py_compile comebacks.py tests/test_comebacks.py
+          python3 -m py_compile comebacks.py vac_bans.py tests/test_comebacks.py
           python3 -W error::ResourceWarning -m unittest tests/test_comebacks.py -v
 
       - name: Sincronizar retornos (>30d -> ativo) e catalogo VAC BR (Steam Web API)
@@ -58,8 +59,8 @@ jobs:
           python3 comebacks.py
           python3 -m json.tool ranking_comebacks_br.json >/dev/null
 
-          NEED_VAC="$(python3 -c 'import json, time; from pathlib import Path; p=Path("vac_bans_br.json"); d=json.loads(p.read_text(encoding="utf-8-sig")) if p.is_file() else {}; total=int(d.get("total_checked") or 0); age=int(time.time())-int(d.get("updated_at") or 0); print("true" if (total < 1000 or age >= 20*3600) else "false")')"
-          if [ "${NEED_VAC}" = "true" ] && [ -n "${STEAM_WEB_API_KEY:-}" ]; then
+          NEED_VAC="$(python3 -c 'import json, time; from pathlib import Path; p=Path("vac_bans_br.json"); d=json.loads(p.read_text(encoding="utf-8-sig")) if p.is_file() else {}; total=int(d.get("total_checked") or 0); age=int(time.time())-int(d.get("updated_at") or 0); print("true" if (total < 4500 or age >= 20*3600) else "false")')"
+          if [ "${NEED_VAC}" = "true" ]; then
             python3 vac_bans.py || echo "::warning::Falha nao-bloqueante ao sincronizar vac_bans_br.json."
             if [ -f vac_bans_br.json ]; then
               python3 -m json.tool vac_bans_br.json >/dev/null
