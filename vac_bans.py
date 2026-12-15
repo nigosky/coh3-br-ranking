@@ -158,7 +158,7 @@ def sync_vac_bans(base_dir: Path, api_key: str) -> int:
     existing_by_sid: dict[str, dict[str, int]] = {}
     if out_path.is_file():
         try:
-            prev = json.loads(out_path.read_text(encoding="utf-8"))
+            prev = json.loads(out_path.read_text(encoding="utf-8-sig"))
             raw_map = prev.get("by_steam_id") if isinstance(prev, dict) else None
             if isinstance(raw_map, dict):
                 for sid, rec in raw_map.items():

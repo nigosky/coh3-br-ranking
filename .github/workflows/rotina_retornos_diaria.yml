@@ -58,7 +58,7 @@ jobs:
           python3 comebacks.py
           python3 -m json.tool ranking_comebacks_br.json >/dev/null
 
-          NEED_VAC="$(python3 -c 'import json, time; from pathlib import Path; p=Path("vac_bans_br.json"); d=json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}; total=int(d.get("total_checked") or 0); age=int(time.time())-int(d.get("updated_at") or 0); print("true" if (total < 1000 or age >= 20*3600) else "false")')"
+          NEED_VAC="$(python3 -c 'import json, time; from pathlib import Path; p=Path("vac_bans_br.json"); d=json.loads(p.read_text(encoding="utf-8-sig")) if p.is_file() else {}; total=int(d.get("total_checked") or 0); age=int(time.time())-int(d.get("updated_at") or 0); print("true" if (total < 1000 or age >= 20*3600) else "false")')"
           if [ "${NEED_VAC}" = "true" ] && [ -n "${STEAM_WEB_API_KEY:-}" ]; then
             python3 vac_bans.py || echo "::warning::Falha nao-bloqueante ao sincronizar vac_bans_br.json."
             if [ -f vac_bans_br.json ]; then
@@ -113,7 +113,7 @@ jobs:
         run: |
           BRT_NOW="$(TZ='America/Sao_Paulo' date '+%Y-%m-%d %H:%M:%S BRT')"
           TOTAL="$(python3 -c 'import json; from pathlib import Path; d=json.loads(Path("ranking_comebacks_br.json").read_text(encoding="utf-8")); print(d.get("total_returning", 0))' 2>/dev/null || echo '0')"
-          VAC_SUMMARY="$(python3 -c 'import json; from pathlib import Path; d=json.loads(Path("vac_bans_br.json").read_text(encoding="utf-8")); print(d.get("total_with_vac", 0), d.get("total_checked", 0), sep="/")' 2>/dev/null || echo 'N/D')"
+          VAC_SUMMARY="$(python3 -c 'import json; from pathlib import Path; d=json.loads(Path("vac_bans_br.json").read_text(encoding="utf-8-sig")); print(d.get("total_with_vac", 0), d.get("total_checked", 0), sep="/")' 2>/dev/null || echo 'N/D')"
           if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
             {
               echo "### 🔄 CoH3 Brasil — Rotina Diária de Retornos e VAC Bans"
