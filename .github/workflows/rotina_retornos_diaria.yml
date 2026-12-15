@@ -49,13 +49,22 @@ jobs:
           python3 -m py_compile comebacks.py tests/test_comebacks.py
           python3 -W error::ResourceWarning -m unittest tests/test_comebacks.py -v
 
-      - name: Sincronizar retornos apos inatividade (>30d -> ativo)
+      - name: Sincronizar retornos (>30d -> ativo) e catalogo VAC BR (Steam Web API)
         env:
           PYTHONDONTWRITEBYTECODE: "1"
+          STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
         run: |
           set -euo pipefail
           python3 comebacks.py
           python3 -m json.tool ranking_comebacks_br.json >/dev/null
+
+          NEED_VAC="$(python3 -c 'import json, time; from pathlib import Path; p=Path("vac_bans_br.json"); d=json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}; total=int(d.get("total_checked") or 0); age=int(time.time())-int(d.get("updated_at") or 0); print("true" if (total < 1000 or age >= 20*3600) else "false")')"
+          if [ "${NEED_VAC}" = "true" ] && [ -n "${STEAM_WEB_API_KEY:-}" ]; then
+            python3 vac_bans.py || echo "::warning::Falha nao-bloqueante ao sincronizar vac_bans_br.json."
+            if [ -f vac_bans_br.json ]; then
+              python3 -m json.tool vac_bans_br.json >/dev/null
+            fi
+          fi
 
       - name: Auditoria anti-vazamento e persistencia automatica
         env:
@@ -65,13 +74,13 @@ jobs:
 
           SECRET_PATTERN='(((ptb|canary)\.)?discord(app)?\.com/api/(v[0-9]+/)?webhooks/[0-9]+|DISCORD_(RANKING_|DAILY_RECAP_|BATTLEGROUPS_)?WEBHOOK_URL=https://|STEAM_(WEB_)?API_KEY=[A-Za-z0-9]{16,}|[?&]key=[A-Za-z0-9]{16,64}|gh[posur]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (RSA|EC|OPENSSH|PRIVATE) KEY)'
 
-          if grep -RInE "${SECRET_PATTERN}" comebacks.py ranking_comebacks_br.json 2>/dev/null \
+          if grep -RInE "${SECRET_PATTERN}" comebacks.py vac_bans.py ranking_comebacks_br.json vac_bans_br.json 2>/dev/null \
             || ([ -f ranking_cache.db ] && grep -aEq "${SECRET_PATTERN}" ranking_cache.db); then
             echo "::error::Bloqueio de seguranca: padrao de credencial detectado!"
             exit 1
           fi
 
-          for f in ranking_comebacks_br.json ranking_cache.db; do
+          for f in ranking_comebacks_br.json vac_bans_br.json ranking_cache.db; do
             if [ -f "$f" ] && [ ! -L "$f" ]; then
               git add -- "$f"
             fi
@@ -103,12 +112,14 @@ jobs:
         if: always()
         run: |
           BRT_NOW="$(TZ='America/Sao_Paulo' date '+%Y-%m-%d %H:%M:%S BRT')"
-          TOTAL="$(python3 -c 'import json; d=json.load(open("ranking_comebacks_br.json", encoding="utf-8")); print(d.get("total_returning", 0))' 2>/dev/null || echo '0')"
+          TOTAL="$(python3 -c 'import json; from pathlib import Path; d=json.loads(Path("ranking_comebacks_br.json").read_text(encoding="utf-8")); print(d.get("total_returning", 0))' 2>/dev/null || echo '0')"
+          VAC_SUMMARY="$(python3 -c 'import json; from pathlib import Path; d=json.loads(Path("vac_bans_br.json").read_text(encoding="utf-8")); print(d.get("total_with_vac", 0), d.get("total_checked", 0), sep="/")' 2>/dev/null || echo 'N/D')"
           if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
             {
-              echo "### 🔄 CoH3 Brasil — Rotina Diária de Retornos ao Ranking"
+              echo "### 🔄 CoH3 Brasil — Rotina Diária de Retornos e VAC Bans"
               echo "- **Horário (BRT):** ${BRT_NOW}"
               echo "- **Jogadores com selo \`Retornou\` ativo (janela 14d):** \`${TOTAL}\`"
+              echo "- **Catálogo VAC Bans (positivos/verificados):** \`${VAC_SUMMARY}\`"
               echo "- **Agendamento automático:** 4x/dia (\`00:23\`, \`05:23\`, \`13:23\` e \`19:23 BRT\`) + execução acoplada ao Ranking Unificado (\`00:02 BRT\`)"
             } >> "${GITHUB_STEP_SUMMARY}"
           fi
