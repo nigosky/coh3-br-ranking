@@ -1,0 +1,114 @@
+name: CoH3 Brasil — Rotina Diária de Retornos ao Ranking
+
+on:
+  schedule:
+    # 4 verificacoes automaticas por dia (BRT = UTC-3), sempre fora do minuto :00:
+    # - 00:23 BRT (03:23 UTC): logo apos Ranking Unificado BR (00:02 BRT)
+    # - 05:23 BRT (08:23 UTC): logo apos Varredura Profunda BR (04:30 BRT) em br_community.json
+    # - 13:23 BRT (16:23 UTC): apos checkpoint do Radar e Battlegroups de sabado (12:05 BRT)
+    # - 19:23 BRT (22:23 UTC): apos checkpoint do Radar no horario nobre BR
+    - cron: "23 3 * * *"
+    - cron: "23 8 * * *"
+    - cron: "23 16 * * *"
+    - cron: "23 22 * * *"
+  push:
+    branches:
+      - main
+    paths:
+      - "comebacks.py"
+      - "tests/test_comebacks.py"
+      - ".github/workflows/rotina_retornos_diaria.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: coh3-br-ranking-state
+  cancel-in-progress: false
+
+jobs:
+  sync-comebacks:
+    if: github.repository == 'nigosky/coh3-br-ranking' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout seguro na branch ativa (SHA imutavel)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 1
+
+      - name: Validar sintaxe e testes do rastreador de retornos
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          python3 -m py_compile comebacks.py tests/test_comebacks.py
+          python3 -W error::ResourceWarning -m unittest tests/test_comebacks.py -v
+
+      - name: Sincronizar retornos apos inatividade (>30d -> ativo)
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          python3 comebacks.py
+          python3 -m json.tool ranking_comebacks_br.json >/dev/null
+
+      - name: Auditoria anti-vazamento e persistencia automatica
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          SECRET_PATTERN='(((ptb|canary)\.)?discord(app)?\.com/api/(v[0-9]+/)?webhooks/[0-9]+|DISCORD_(RANKING_|DAILY_RECAP_|BATTLEGROUPS_)?WEBHOOK_URL=https://|STEAM_(WEB_)?API_KEY=[A-Za-z0-9]{16,}|[?&]key=[A-Za-z0-9]{16,64}|gh[posur]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (RSA|EC|OPENSSH|PRIVATE) KEY)'
+
+          if grep -RInE "${SECRET_PATTERN}" comebacks.py ranking_comebacks_br.json 2>/dev/null \
+            || ([ -f ranking_cache.db ] && grep -aEq "${SECRET_PATTERN}" ranking_cache.db); then
+            echo "::error::Bloqueio de seguranca: padrao de credencial detectado!"
+            exit 1
+          fi
+
+          for f in ranking_comebacks_br.json ranking_cache.db; do
+            if [ -f "$f" ] && [ ! -L "$f" ]; then
+              git add -- "$f"
+            fi
+          done
+
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteracao de retornos neste ciclo."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore(comebacks): atualizar retornos ao ranking [skip ci]"
+            PUSHED=0
+            for attempt in 1 2 3; do
+              if git push origin "HEAD:${TARGET_BRANCH}"; then
+                echo "Catalogo de retornos salvo em ${TARGET_BRANCH}."
+                PUSHED=1
+                break
+              fi
+              git pull --rebase origin "${TARGET_BRANCH}" || true
+              sleep 2
+            done
+            if [ "${PUSHED}" -ne 1 ]; then
+              echo "::error::Falha ao enviar ranking_comebacks_br.json apos 3 tentativas."
+              exit 1
+            fi
+          fi
+
+      - name: Resumo da Execucao
+        if: always()
+        run: |
+          BRT_NOW="$(TZ='America/Sao_Paulo' date '+%Y-%m-%d %H:%M:%S BRT')"
+          TOTAL="$(python3 -c 'import json; d=json.load(open("ranking_comebacks_br.json", encoding="utf-8")); print(d.get("total_returning", 0))' 2>/dev/null || echo '0')"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo "### 🔄 CoH3 Brasil — Rotina Diária de Retornos ao Ranking"
+              echo "- **Horário (BRT):** ${BRT_NOW}"
+              echo "- **Jogadores com selo \`Retornou\` ativo (janela 14d):** \`${TOTAL}\`"
+              echo "- **Agendamento automático:** 4x/dia (\`00:23\`, \`05:23\`, \`13:23\` e \`19:23 BRT\`) + execução acoplada ao Ranking Unificado (\`00:02 BRT\`)"
+            } >> "${GITHUB_STEP_SUMMARY}"
+          fi
