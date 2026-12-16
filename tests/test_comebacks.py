@@ -103,7 +103,7 @@ class TestRankingComebacks(unittest.TestCase):
             out3 = json.loads((base / "ranking_comebacks_br.json").read_text(encoding="utf-8"))
             self.assertEqual(out3["by_profile_id"]["100"]["returned_at"], return_match_ts)
 
-            # Dia 17 (>14 dias após retorno): selo expira automaticamente
+            # Dia 12 (>10 dias após retorno): selo expira automaticamente
             t3 = return_match_ts + (COMEBACK_BADGE_DAYS + 1) * day
             self._write_json(
                 base / "ranking_unificado_br.json",

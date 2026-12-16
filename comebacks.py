@@ -26,7 +26,7 @@ configure_secure_logging(level=logging.INFO, datefmt="%Y-%m-%d %H:%M:%S")
 logger = logging.getLogger("coh3_ranking.comebacks")
 
 INACTIVE_CUTOFF_DAYS = 30
-COMEBACK_BADGE_DAYS = 14
+COMEBACK_BADGE_DAYS = 10
 HEARTBEAT_REFRESH_SEC = 20 * 3600
 RADAR_COMMUNITY_HOSTS: frozenset[str] = frozenset({"raw.githubusercontent.com"})
 RADAR_COMMUNITY_PATH_RE = re.compile(r"^/nigosky/coh3-br-lobby-radar/main/br_community\.json$")

@@ -119,7 +119,7 @@ jobs:
             {
               echo "### 🔄 CoH3 Brasil — Rotina Diária de Retornos e VAC Bans"
               echo "- **Horário (BRT):** ${BRT_NOW}"
-              echo "- **Jogadores com selo \`Retornou\` ativo (janela 14d):** \`${TOTAL}\`"
+              echo "- **Jogadores com selo \`Retornou\` ativo (janela 10d):** \`${TOTAL}\`"
               echo "- **Catálogo VAC Bans (positivos/verificados):** \`${VAC_SUMMARY}\`"
               echo "- **Agendamento automático:** 4x/dia (\`00:23\`, \`05:23\`, \`13:23\` e \`19:23 BRT\`) + execução acoplada ao Ranking Unificado (\`00:02 BRT\`)"
             } >> "${GITHUB_STEP_SUMMARY}"
