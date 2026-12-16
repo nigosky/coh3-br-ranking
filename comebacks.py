@@ -59,14 +59,24 @@ def _fetch_remote_br_community() -> dict[str, Any] | None:
         path_regex=RADAR_COMMUNITY_PATH_RE,
     )
     opener = build_no_redirect_https_opener()
-    req = urllib.request.Request(
-        RADAR_COMMUNITY_URL,
-        headers={"User-Agent": "CoH3-Brasil-Ranking/1.0", "Accept": "application/json"},
-    )
-    with opener.open(req, timeout=20) as resp:
-        raw = read_bounded_http_body(resp, MAX_COMMUNITY_BYTES)
-    parsed = json.loads(raw.decode("utf-8"))
-    return parsed if isinstance(parsed, dict) else None
+    last_exc: Exception | None = None
+    for attempt in range(1, 4):
+        try:
+            req = urllib.request.Request(
+                RADAR_COMMUNITY_URL,
+                headers={"User-Agent": "CoH3-Brasil-Ranking/1.0", "Accept": "application/json"},
+            )
+            with opener.open(req, timeout=20) as resp:
+                raw = read_bounded_http_body(resp, MAX_COMMUNITY_BYTES)
+            parsed = json.loads(raw.decode("utf-8-sig"))
+            return parsed if isinstance(parsed, dict) else None
+        except Exception as exc:
+            last_exc = exc
+            if attempt < 3:
+                time.sleep(attempt * 2)
+    if last_exc is not None:
+        raise last_exc
+    return None
 
 
 def _load_current_activity(
@@ -310,6 +320,26 @@ def sync_ranking_comebacks(
                     """,
                     upserts,
                 )
+
+        # Se br_community.json falhou temporariamente, preserva retornos ativos já rastreados no DB
+        # que não estavam no recorte local (evita apagar retornos da comunidade em oscilações de rede).
+        for pid, prev in prev_rows.items():
+            if pid in current:
+                continue
+            prev_inact = bool(prev["was_inactive"])
+            prev_ret = prev["returned_at"]
+            prev_days = prev["days_away"]
+            if (
+                not prev_inact
+                and prev_ret > 0
+                and prev_days >= INACTIVE_CUTOFF_DAYS
+                and (ref_ts - prev_ret) <= window_sec
+            ):
+                active_comebacks[str(pid)] = {
+                    "returned_at": prev_ret,
+                    "prev_last_match_date": prev["prev_last_match_date"],
+                    "days_away": prev_days,
+                }
     finally:
         conn.close()
 

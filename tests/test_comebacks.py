@@ -6,6 +6,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from comebacks import COMEBACK_BADGE_DAYS, INACTIVE_CUTOFF_DAYS, sync_ranking_comebacks
 
@@ -184,6 +185,75 @@ class TestRankingComebacks(unittest.TestCase):
             out2 = json.loads((base / "ranking_comebacks_br.json").read_text(encoding="utf-8"))
             self.assertEqual(sorted(out2["by_profile_id"].keys()), ["555", "777"])
             self.assertGreaterEqual(out2["by_profile_id"]["777"]["days_away"], 60)
+
+    def test_preserves_community_comebacks_when_remote_fetch_fails(self) -> None:
+        day = 86400
+        t0 = 1_797_200_000
+
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            self._write_json(
+                base / "ranking_unificado_br.json",
+                {
+                    "updated_at": t0,
+                    "rankings": [
+                        {"profile_id": 21206, "last_match_date": t0 - 35 * day, "inactive_fallback": True},
+                    ],
+                },
+            )
+            comm_day1 = {
+                "updated_at": t0,
+                "players": {},
+                "dormant_players": {
+                    "940269": {"profile_id": 940269, "last_match_date": t0 - 99 * day},
+                },
+            }
+            self.assertEqual(
+                sync_ranking_comebacks(base, now_ts=t0, fetch_remote=False, remote_community=comm_day1),
+                0,
+            )
+
+            # Dia 2: ambos voltam a jogar (1 Veterano local + 1 da comunidade remota)
+            t1 = t0 + day
+            self._write_json(
+                base / "ranking_unificado_br.json",
+                {
+                    "updated_at": t1,
+                    "rankings": [
+                        {"profile_id": 21206, "last_match_date": t1 - 600, "inactive_fallback": False},
+                    ],
+                },
+            )
+            comm_day2 = {
+                "updated_at": t1,
+                "players": {
+                    "940269": {"profile_id": 940269, "last_match_date": t1 - 600},
+                },
+                "dormant_players": {},
+            }
+            self.assertEqual(
+                sync_ranking_comebacks(base, now_ts=t1, fetch_remote=False, remote_community=comm_day2),
+                0,
+            )
+            out_ok = json.loads((base / "ranking_comebacks_br.json").read_text(encoding="utf-8"))
+            self.assertEqual(sorted(out_ok["by_profile_id"].keys()), ["21206", "940269"])
+
+            # Dia 3: br_community.json falha ao baixar — retorno da comunidade (940269) DEVE ser preservado!
+            t2 = t1 + day
+            self._write_json(
+                base / "ranking_unificado_br.json",
+                {
+                    "updated_at": t2,
+                    "rankings": [
+                        {"profile_id": 21206, "last_match_date": t2 - 600, "inactive_fallback": False},
+                    ],
+                },
+            )
+            with patch("comebacks._fetch_remote_br_community", side_effect=OSError("network timeout")):
+                self.assertEqual(sync_ranking_comebacks(base, now_ts=t2, fetch_remote=True), 0)
+
+            out_preserved = json.loads((base / "ranking_comebacks_br.json").read_text(encoding="utf-8"))
+            self.assertEqual(sorted(out_preserved["by_profile_id"].keys()), ["21206", "940269"])
 
 
 if __name__ == "__main__":
