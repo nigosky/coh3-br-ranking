@@ -188,9 +188,15 @@
     {
       "profile_id": 26910,
       "steam_id": "76561197963741792",
-      "original_alias": "nigo_BR ᵀᴹ",
-      "alias": "nigo_BR ᵀᴹ",
-      "is_core_roster": true
+      "original_alias": "nigo",
+      "alias": "nigo",
+      "is_core_roster": true,
+      "pin_alias": true,
+      "known_aliases": [
+        "nigo",
+        "nigo_BR",
+        "nigo_BR ᵀᴹ"
+      ]
     },
     {
       "profile_id": 6557,

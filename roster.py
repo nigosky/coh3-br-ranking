@@ -129,7 +129,13 @@ CORE_BR_ROSTER: list[dict[str, Any]] = [
         "smurf_of": "Gabe",
         "known_aliases": ["gabe44arg", "gabe444arg", "gabe44arg (Gabe)", "gabe44arg (Smurf: Gabe)"],
     },
-    {"profile_id": 26910, "steam_id": "76561197963741792", "original_alias": "nigo_BR ᵀᴹ"},
+    {
+        "profile_id": 26910,
+        "steam_id": "76561197963741792",
+        "original_alias": "nigo",
+        "pin_alias": True,
+        "known_aliases": ["nigo", "nigo_BR", "nigo_BR ᵀᴹ"],
+    },
     {"profile_id": 6557, "steam_id": "76561198135142137", "original_alias": "Dragoness"},
     {"profile_id": 1226910, "steam_id": "76561198140782132", "original_alias": "Lupus Alba"},
     {
