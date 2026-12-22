@@ -1,0 +1,95 @@
+name: CoH3 Brasil — Rotina Diária de Times 3v3, 4v4 e Corrida BR 1v1
+
+on:
+  schedule:
+    # 1x/dia após Ranking Unificado (00:02) e Deltas (00:31):
+    # Principal ~00:53 BRT (03:53 UTC), backup idempotente ~03:43 BRT (06:43 UTC)
+    - cron: "53 3 * * *"
+    - cron: "43 6 * * *"
+  push:
+    branches:
+      - main
+    paths:
+      - "daily_modes_sync.py"
+      - "tests/test_daily_modes_sync.py"
+      - ".github/workflows/rotina_modos_diaria.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: coh3-br-ranking-state
+  cancel-in-progress: false
+
+jobs:
+  sync-daily-modes:
+    if: github.repository == 'nigosky/coh3-br-ranking' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout seguro na branch ativa (SHA imutavel)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 1
+
+      - name: Validar sintaxe e testes de 3v3/4v4/Corrida BR
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          python3 -m py_compile daily_modes_sync.py tests/test_daily_modes_sync.py
+          python3 -W error::ResourceWarning -m unittest tests/test_daily_modes_sync.py -v
+
+      - name: Sincronizar Times 3v3, 4v4 e Corrida BR 1v1 (COH3 Stats Open Data)
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          python3 daily_modes_sync.py
+          for f in times_arranjados_3v3_br.json times_arranjados_4v4_br.json corrida_anual_br_2027.json daily_modes_state.json; do
+            python3 -m json.tool "$f" >/dev/null
+          done
+
+      - name: Auditoria anti-vazamento e persistencia automatica
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          SECRET_PATTERN='(((ptb|canary)\.)?discord(app)?\.com/api/(v[0-9]+/)?webhooks/[0-9]+|DISCORD_(RANKING_|DAILY_RECAP_|BATTLEGROUPS_)?WEBHOOK_URL=https://|STEAM_(WEB_)?API_KEY=[A-Za-z0-9]{16,}|[?&]key=[A-Za-z0-9]{16,64}|gh[posur]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (RSA|EC|OPENSSH|PRIVATE) KEY)'
+
+          if grep -RInE "${SECRET_PATTERN}" daily_modes_sync.py times_arranjados_3v3_br.json times_arranjados_4v4_br.json corrida_anual_br_2027.json daily_modes_state.json 2>/dev/null; then
+            echo "::error::Bloqueio de seguranca: padrao de credencial detectado!"
+            exit 1
+          fi
+
+          for f in times_arranjados_3v3_br.json times_arranjados_4v4_br.json corrida_anual_br_2027.json daily_modes_state.json; do
+            if [ -f "$f" ] && [ ! -L "$f" ]; then
+              git add -- "$f"
+            fi
+          done
+
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteracao de 3v3/4v4/Corrida neste ciclo."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore(modes): atualizar Times 3v3/4v4 e Corrida BR 1v1 [skip ci]"
+            PUSHED=0
+            for attempt in 1 2 3; do
+              if git push origin "HEAD:${TARGET_BRANCH}"; then
+                echo "Arquivos 3v3/4v4/Corrida salvos em ${TARGET_BRANCH}."
+                PUSHED=1
+                break
+              fi
+              git pull --rebase origin "${TARGET_BRANCH}" || true
+              sleep 2
+            done
+            if [ "${PUSHED}" -ne 1 ]; then
+              echo "::error::Falha ao enviar atualizacao de 3v3/4v4/Corrida apos 3 tentativas."
+              exit 1
+            fi
+          fi

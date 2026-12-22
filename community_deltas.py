@@ -57,6 +57,7 @@ logger = logging.getLogger("coh3_ranking.community_deltas")
 _BRT_TZ = timezone(timedelta(hours=-3))
 ACTIVE_LOOKBACK_DAYS = 45
 OUTPUT_FILENAME = "community_sp_deltas_br.json"
+RELIC_STATS_FILENAME = "radar_relic_stats.json"
 CACHE_FILENAME = "community_anticarry_cache.json"
 CACHE_SCHEMA_VERSION = 1
 MAX_SP_VALUE = 6000
@@ -254,6 +255,20 @@ def select_dormant_candidate_players(
 
 def _normalize_relic_player(pid: int, raw: dict[str, Any]) -> dict[str, Any]:
     alias = str(raw.get("alias") or raw.get("current_alias") or raw.get("original_alias") or f"Player {pid}")
+    modes = raw.get("modes") if isinstance(raw.get("modes"), dict) else {}
+    inactive_modes = raw.get("inactive_modes") if isinstance(raw.get("inactive_modes"), dict) else {}
+    total_wins = int(raw.get("total_wins") or 0)
+    total_losses = int(raw.get("total_losses") or 0)
+    max_elo = int(raw.get("max_elo") or 0)
+    if total_wins == 0 and total_losses == 0:
+        for bucket in (modes, inactive_modes):
+            for st in bucket.values():
+                if isinstance(st, dict):
+                    total_wins += int(st.get("wins") or 0)
+                    total_losses += int(st.get("losses") or 0)
+                    elo_v = int(round(float(st.get("elo") or 0)))
+                    if elo_v > max_elo:
+                        max_elo = elo_v
     return {
         "profile_id": int(pid),
         "alias": alias,
@@ -261,12 +276,49 @@ def _normalize_relic_player(pid: int, raw: dict[str, Any]) -> dict[str, Any]:
         "original_alias": str(raw.get("original_alias") or alias),
         "steam_id": extract_steam_id(raw.get("steam_id")) or "",
         "country": str(raw.get("country") or "br").lower(),
+        "level": int(raw.get("level") or 0),
+        "max_elo": max_elo,
+        "total_wins": total_wins,
+        "total_losses": total_losses,
         "smurf_of": str(raw.get("smurf_of") or ""),
         "is_smurf": bool(raw.get("is_smurf") or pid in KNOWN_SMURF_PIDS or raw.get("smurf_of")),
-        "modes": raw.get("modes") if isinstance(raw.get("modes"), dict) else {},
-        "inactive_modes": raw.get("inactive_modes") if isinstance(raw.get("inactive_modes"), dict) else {},
+        "modes": modes,
+        "inactive_modes": inactive_modes,
         "last_match_date": int(raw.get("last_match_date") or 0),
         "is_custom": bool(raw.get("is_custom")),
+    }
+
+
+def build_radar_relic_stats_export(
+    players_by_pid: dict[int, dict[str, Any]],
+    calibrated_pids: list[int],
+    *,
+    now_ts: int,
+) -> dict[str, Any]:
+    """Exporta snapshot diário compacto compatível com `radar_relic_stats.json` (vitórias, derrotas e melhor facção ao vivo)."""
+    out_players: dict[str, dict[str, Any]] = {}
+    for pid in sorted(calibrated_pids):
+        rec = players_by_pid.get(int(pid))
+        if not isinstance(rec, dict):
+            continue
+        out_players[str(pid)] = {
+            "profile_id": int(pid),
+            "alias": str(rec.get("current_alias") or rec.get("alias") or f"Player {pid}"),
+            "steam_id": str(rec.get("steam_id") or ""),
+            "country": str(rec.get("country") or "br").lower(),
+            "level": int(rec.get("level") or 0),
+            "max_elo": int(rec.get("max_elo") or 0),
+            "total_wins": int(rec.get("total_wins") or 0),
+            "total_losses": int(rec.get("total_losses") or 0),
+            "last_match_date": int(rec.get("last_match_date") or 0),
+            "modes": rec.get("modes") if isinstance(rec.get("modes"), dict) else {},
+            "inactive_modes": rec.get("inactive_modes") if isinstance(rec.get("inactive_modes"), dict) else {},
+        }
+    return {
+        "updated_at": int(now_ts),
+        "source": "relic_api_live_community_deltas",
+        "count": len(out_players),
+        "players": out_players,
     }
 
 
@@ -1000,10 +1052,20 @@ def sync_community_deltas(base_dir: Path, *, now_ts: int | None = None) -> dict[
         out_path,
         json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n",
     )
+    relic_stats_payload = build_radar_relic_stats_export(
+        players_by_pid,
+        calibrated_community_pids,
+        now_ts=ref_ts,
+    )
+    atomic_write_text(
+        base_dir / RELIC_STATS_FILENAME,
+        json.dumps(relic_stats_payload, ensure_ascii=False, separators=(",", ":")) + "\n",
+    )
     changed_cnt = sum(1 for v in payload["by_profile_id"].values() if len(v) >= 3 and v[2] != 0)
     logger.info(
-        "Gravado %s: %d calibrados (%d ativos, %d inativos; %d ajustados pelo Anti-Carry v4, %d c/ telemetria, %d c/ delta != 0, base BRT %s).",
+        "Gravado %s e %s: %d calibrados (%d ativos, %d inativos; %d ajustados pelo Anti-Carry v4, %d c/ telemetria, %d c/ delta != 0, base BRT %s).",
         OUTPUT_FILENAME,
+        RELIC_STATS_FILENAME,
         payload["total_tracked"],
         payload["active_tracked"],
         payload["inactive_tracked"],

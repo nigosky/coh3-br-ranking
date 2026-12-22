@@ -9,6 +9,7 @@ from community_deltas import (
     _collect_combined_anticarry_inputs,
     _select_pids_needing_history_fetch,
     build_community_deltas_payload,
+    build_radar_relic_stats_export,
     compute_player_mode_elos_and_sp,
     extract_history_anticarry_bundle,
     select_dormant_candidate_players,
@@ -64,6 +65,30 @@ class TestCommunityDeltas(unittest.TestCase):
         # 400 já estava rastreado; 300 não tem potencial; 1297821 é smurf
         targets = select_dormant_candidate_players(comm, exclude_pids=set(), existing_pids={400})
         self.assertEqual([t["profile_id"] for t in targets], [50, 100, 200, 400])
+
+    def test_build_radar_relic_stats_export_schema(self) -> None:
+        exp = build_radar_relic_stats_export(
+            {
+                100: {
+                    "profile_id": 100,
+                    "current_alias": "TestBR",
+                    "steam_id": "76561198000000100",
+                    "country": "br",
+                    "level": 50,
+                    "max_elo": 1400,
+                    "total_wins": 12,
+                    "total_losses": 8,
+                    "last_match_date": 1_800_000_000,
+                    "modes": {"1v1_american": {"mode": "1v1", "faction": "american", "elo": 1400, "wins": 12, "losses": 8}},
+                    "inactive_modes": {},
+                }
+            },
+            [100],
+            now_ts=1_800_000_100,
+        )
+        self.assertEqual(exp["count"], 1)
+        self.assertEqual(exp["players"]["100"]["total_wins"], 12)
+        self.assertEqual(exp["players"]["100"]["alias"], "TestBR")
 
     def test_build_community_deltas_payload_v4_rotation_and_migration_guard(self) -> None:
         day1_ts = 1_797_827_600  # 2026-12-21 BRT

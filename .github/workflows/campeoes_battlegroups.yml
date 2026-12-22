@@ -1,9 +1,10 @@
-name: CoH3 Brasil — Campeões BR por Battlegroup (Sábado 12:00 BRT)
+name: CoH3 Brasil — Campeões BR por Battlegroup (Diário JSON + Sábado 12:00 BRT Discord)
 
 on:
   schedule:
-    # Todo sábado ao meio-dia (BRT = UTC-3) fora do minuto :00 + backups idempotentes:
-    # Principal (~12:05 BRT = 15:05 UTC)
+    # Atualização diária do JSON/CSV às 01:19 BRT (04:19 UTC) + janela oficial semanal de sábado 12:00 BRT no Discord:
+    - cron: '19 4 * * *'
+    # Principal semanal (~12:05 BRT = 15:05 UTC)
     - cron: '5 15 * * 6'
     # Backup 1 (~12:39 BRT = 15:39 UTC)
     - cron: '39 15 * * 6'
@@ -57,7 +58,7 @@ jobs:
           ref: ${{ github.ref_name }}
           fetch-depth: 0
 
-      - name: Checagem idempotente de janela semanal BRT (Sabado 12:00 BRT)
+      - name: Checagem idempotente de janela semanal BRT (Discord Sábado 12:00) + modo diário JSON
         id: guard
         env:
           PYTHONDONTWRITEBYTECODE: "1"
@@ -69,12 +70,15 @@ jobs:
             BG_DUE="$(grep -E '^battlegroups_due=' "${GITHUB_OUTPUT}" | tail -n1 | cut -d= -f2 || echo 'false')"
             if [ "${BG_DUE}" = "true" ]; then
               echo "should_run=true" >> "${GITHUB_OUTPUT}"
+              echo "run_mode=publish" >> "${GITHUB_OUTPUT}"
             else
-              echo "should_run=false" >> "${GITHUB_OUTPUT}"
-              echo "Janela semanal de Battlegroups (Sabado 12:00 BRT) ja concluida ou fora do horario; encerrando cedo."
+              echo "should_run=true" >> "${GITHUB_OUTPUT}"
+              echo "run_mode=daily_json" >> "${GITHUB_OUTPUT}"
+              echo "Fora da janela semanal do Discord (Sabado 12:00 BRT): atualizando campeoes_battlegroups_br.json em modo diario (--dry-run)."
             fi
           else
             echo "should_run=true" >> "${GITHUB_OUTPUT}"
+            echo "run_mode=publish" >> "${GITHUB_OUTPUT}"
           fi
 
       - name: Preparar renderizador grafico seguro (apt oficial assinado GPG, zero pip)
@@ -124,6 +128,7 @@ jobs:
           DISCORD_RANKING_WEBHOOK_URL: ${{ secrets.DISCORD_RANKING_WEBHOOK_URL }}
           STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
           EVENT_NAME: ${{ github.event_name }}
+          RUN_MODE: ${{ steps.guard.outputs.run_mode }}
           INPUT_FORCE: ${{ inputs.force_post }}
           INPUT_REFRESH_BG: ${{ inputs.force_bg_refresh }}
           INPUT_RECREATE: ${{ inputs.recreate_message }}
@@ -133,31 +138,36 @@ jobs:
           set -euo pipefail
 
           ARGS=()
-          if [ -n "${DISCORD_BATTLEGROUPS_WEBHOOK_URL:-}" ] || [ -n "${DISCORD_RANKING_WEBHOOK_URL:-}" ]; then
-            ARGS+=(--verify-discord)
-          else
-            echo "::notice::Nenhum Webhook configurado — executando em modo de validacao offline."
-          fi
-
-          # Na execucao semanal de sabado 12:00 BRT, faz atualizacao completa do cohdb (1x por semana) e publica
-          if [ "${EVENT_NAME}" = "schedule" ]; then
-            ARGS+=(--force --force-bg-refresh)
-          else
-            if [ "${INPUT_FORCE:-true}" = "true" ]; then
-              ARGS+=(--force)
-            fi
-            if [ "${INPUT_REFRESH_BG:-true}" = "true" ]; then
-              ARGS+=(--force-bg-refresh)
-            fi
-          fi
-          if [ "${INPUT_RECREATE:-false}" = "true" ]; then
-            ARGS+=(--recreate-message)
-          fi
-          if [ "${INPUT_DRY_RUN:-false}" = "true" ]; then
+          if [ "${EVENT_NAME}" = "schedule" ] && [ "${RUN_MODE:-daily_json}" = "daily_json" ]; then
+            # Atualização diária silenciosa: renova JSON/CSV + cache Automatch sem postar no Discord nem alterar streak semanal
             ARGS+=(--dry-run)
-          fi
-          if [ -n "${INPUT_DELETE_IDS:-}" ]; then
-            ARGS+=("--delete-message-ids=${INPUT_DELETE_IDS}")
+          else
+            if [ -n "${DISCORD_BATTLEGROUPS_WEBHOOK_URL:-}" ] || [ -n "${DISCORD_RANKING_WEBHOOK_URL:-}" ]; then
+              ARGS+=(--verify-discord)
+            else
+              echo "::notice::Nenhum Webhook configurado — executando em modo de validacao offline."
+            fi
+
+            # Na execucao semanal de sabado 12:00 BRT, faz atualizacao completa do cohdb (1x por semana) e publica
+            if [ "${EVENT_NAME}" = "schedule" ]; then
+              ARGS+=(--force --force-bg-refresh)
+            else
+              if [ "${INPUT_FORCE:-true}" = "true" ]; then
+                ARGS+=(--force)
+              fi
+              if [ "${INPUT_REFRESH_BG:-true}" = "true" ]; then
+                ARGS+=(--force-bg-refresh)
+              fi
+            fi
+            if [ "${INPUT_RECREATE:-false}" = "true" ]; then
+              ARGS+=(--recreate-message)
+            fi
+            if [ "${INPUT_DRY_RUN:-false}" = "true" ]; then
+              ARGS+=(--dry-run)
+            fi
+            if [ -n "${INPUT_DELETE_IDS:-}" ]; then
+              ARGS+=("--delete-message-ids=${INPUT_DELETE_IDS}")
+            fi
           fi
 
           python3 run_battlegroups.py "${ARGS[@]}"
