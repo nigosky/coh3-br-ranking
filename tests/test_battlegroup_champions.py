@@ -1014,6 +1014,64 @@ class TestAutomatchExtractionAndScoring(unittest.TestCase):
                 self.assertEqual(res_with_fb[1001]["overall"]["n"], 12)  # estritamente 45d (NÃO 17!)
                 self.assertEqual(res_with_fb[2002]["overall"]["n"], 1)   # low_pid recebeu fallback
 
+    def test_export_battlegroup_champions_daily_score_deltas(self) -> None:
+        day1_ts = 1_797_800_000
+        day2_ts = day1_ts + 86400
+        same_day_ts = day2_ts + 3600
+        with tempfile.TemporaryDirectory() as td:
+            jp = Path(td) / "bg.json"
+            cp = Path(td) / "bg.csv"
+            mk_cand = lambda pid, alias, sc: {
+                "profile_id": pid,
+                "alias": alias,
+                "score": sc,
+                "fac_mode": "1v1",
+                "fac_raw_elo": 1500,
+                "win_rate": 60.0,
+            }
+            rep1 = {
+                "generated_at": "2026-12-20T15:00:00+00:00",
+                "total_battlegroups": 1,
+                "champions": [
+                    {
+                        "faction": "american",
+                        "faction_label": "US FORCES",
+                        "faction_short": "USF",
+                        "side": "allies",
+                        "bg_name": "Airborne Battlegroup",
+                        "short_name": "Airborne",
+                        "icon_slug": "american_airborne_battlegroup",
+                        "champion": mk_cand(101, "Alpha", 600.0),
+                        "runner_up": mk_cand(102, "Beta", 580.0),
+                        "top3": [mk_cand(101, "Alpha", 600.0), mk_cand(102, "Beta", 580.0)],
+                    }
+                ],
+            }
+            export_battlegroup_champions_files(rep1, jp, cp, now_ts=day1_ts)
+            d1 = json.loads(jp.read_text(encoding="utf-8"))
+            self.assertNotIn("score_delta", d1["champions"][0]["champion"])
+
+            rep2 = json.loads(json.dumps(rep1))
+            rep2["generated_at"] = "2026-12-21T15:00:00+00:00"
+            rep2["champions"][0]["champion"]["score"] = 612.4
+            rep2["champions"][0]["top3"][0]["score"] = 612.4
+            rep2["champions"][0]["runner_up"]["score"] = 575.0
+            rep2["champions"][0]["top3"][1]["score"] = 575.0
+            export_battlegroup_champions_files(rep2, jp, cp, now_ts=day2_ts)
+            d2 = json.loads(jp.read_text(encoding="utf-8"))
+            self.assertEqual(d2["delta_baseline_date_brt"], "2026-12-20")
+            self.assertEqual(d2["champions"][0]["champion"]["score_delta"], 12.4)
+            self.assertEqual(d2["champions"][0]["runner_up"]["score_delta"], -5.0)
+            self.assertEqual(d2["champions"][0]["top3"][0]["score_delta"], 12.4)
+
+            rep3 = json.loads(json.dumps(rep2))
+            rep3["generated_at"] = "2026-12-21T16:00:00+00:00"
+            rep3["champions"][0]["champion"]["score"] = 620.0
+            export_battlegroup_champions_files(rep3, jp, cp, now_ts=same_day_ts)
+            d3 = json.loads(jp.read_text(encoding="utf-8"))
+            self.assertEqual(d3["champions"][0]["champion"]["prev_score"], 600.0)
+            self.assertEqual(d3["champions"][0]["champion"]["score_delta"], 20.0)
+
 
 if __name__ == "__main__":
     unittest.main()

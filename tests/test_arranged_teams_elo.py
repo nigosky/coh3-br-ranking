@@ -699,6 +699,47 @@ class TestArrangedTeamsEloAndRules(unittest.TestCase):
                 self.assertEqual(inserted_2, 0)
                 self.assertEqual(fake_relic.history_pids, [])
 
+    def test_export_arranged_teams_daily_deltas_rollover_and_idempotency(self) -> None:
+        base_ts = 1_797_800_000
+        next_day_ts = base_ts + 86400
+        same_day_ts = next_day_ts + 3600
+        with tempfile.TemporaryDirectory() as td:
+            jp = Path(td) / "t2.json"
+            cp = Path(td) / "t2.csv"
+            base_team = {
+                "pair_key": "10_20",
+                "br_rank": 2,
+                "avg_elo": 1400.0,
+                "wins": 10,
+                "losses": 5,
+                "total": 15,
+                "ratio": 67,
+                "streak": 2,
+                "last_match_date": base_ts,
+                "players": [
+                    {"profile_id": 10, "alias": "P1", "country": "br", "is_veterano": True},
+                    {"profile_id": 20, "alias": "P2", "country": "br", "is_veterano": False},
+                ],
+                "sides": ["axis", "allies"],
+            }
+            export_arranged_teams_files([base_team], jp, cp, now_ts=base_ts)
+            d1 = json.loads(jp.read_text(encoding="utf-8"))
+            self.assertNotIn("elo_delta", d1["teams"][0])
+
+            t2 = {**base_team, "br_rank": 1, "avg_elo": 1418.5}
+            export_arranged_teams_files([t2], jp, cp, now_ts=next_day_ts)
+            d2 = json.loads(jp.read_text(encoding="utf-8"))
+            self.assertEqual(d2["teams"][0]["prev_avg_elo"], 1400.0)
+            self.assertEqual(d2["teams"][0]["elo_delta"], 18.5)
+            self.assertEqual(d2["teams"][0]["rank_delta"], 1)
+
+            t3 = {**base_team, "br_rank": 1, "avg_elo": 1425.0}
+            export_arranged_teams_files([t3], jp, cp, now_ts=same_day_ts)
+            d3 = json.loads(jp.read_text(encoding="utf-8"))
+            self.assertEqual(d3["teams"][0]["prev_avg_elo"], 1400.0)
+            self.assertEqual(d3["teams"][0]["elo_delta"], 25.0)
+            self.assertEqual(d3["delta_baseline_date_brt"], d2["delta_baseline_date_brt"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -44,6 +44,7 @@ from relic_ranking import (
     LEADERBOARD_ID_TO_MODE_FACTION,
     TITLE_STEAM,
     RelicRankingClient,
+    _brt_date_str,
 )
 from roster import (
     CORE_BR_ROSTER,
@@ -1818,13 +1819,131 @@ def compute_battlegroup_champions_digest(report: dict[str, Any]) -> str:
     return hashlib.sha256(raw).hexdigest()[:24]
 
 
+def _parse_report_generated_unix(raw: Any) -> int:
+    if isinstance(raw, (int, float)) and raw > 0:
+        return int(raw)
+    text = str(raw or "").strip()
+    if not text:
+        return 0
+    if text.isdigit():
+        return int(text)
+    try:
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return int(dt.timestamp())
+    except ValueError:
+        return 0
+
+
+def _apply_bg_daily_deltas(
+    clean_report: dict[str, Any],
+    json_path: Path,
+    now_ts: int,
+) -> None:
+    """Aplica prev_score e score_delta diários (BRT) em champion, runner_up e top3 dos 28 BGs."""
+    if not json_path.is_file():
+        return
+    try:
+        prev_doc = json.loads(json_path.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return
+    if not isinstance(prev_doc, dict):
+        return
+    prev_champions = prev_doc.get("champions")
+    if not isinstance(prev_champions, list):
+        return
+
+    prev_ts = _parse_report_generated_unix(prev_doc.get("generated_at"))
+    today_brt = _brt_date_str(now_ts)
+    prev_brt = _brt_date_str(prev_ts)
+    baseline_map: dict[str, dict[int, float]] = {}
+
+    if prev_brt and prev_brt != today_brt:
+        base_updated_at = prev_ts
+        base_date_brt = prev_brt
+        for entry in prev_champions:
+            if not isinstance(entry, dict):
+                continue
+            slug = str(entry.get("icon_slug") or "").strip()
+            if not slug:
+                continue
+            scores: dict[int, float] = {}
+            for cand in [entry.get("champion"), entry.get("runner_up"), *(entry.get("top3") or [])]:
+                if not isinstance(cand, dict):
+                    continue
+                try:
+                    pid = int(cand.get("profile_id") or 0)
+                    sc = round(float(cand["score"]), 1)
+                except (KeyError, TypeError, ValueError):
+                    continue
+                if pid > 0:
+                    scores[pid] = sc
+            if scores:
+                baseline_map[slug] = scores
+    else:
+        base_updated_at = int(prev_doc.get("delta_baseline_updated_at") or 0)
+        base_date_brt = str(prev_doc.get("delta_baseline_date_brt") or "")
+        for entry in prev_champions:
+            if not isinstance(entry, dict):
+                continue
+            slug = str(entry.get("icon_slug") or "").strip()
+            if not slug:
+                continue
+            scores = {}
+            for cand in [entry.get("champion"), entry.get("runner_up"), *(entry.get("top3") or [])]:
+                if not isinstance(cand, dict) or cand.get("prev_score") is None:
+                    continue
+                try:
+                    pid = int(cand.get("profile_id") or 0)
+                    sc = round(float(cand["prev_score"]), 1)
+                except (KeyError, TypeError, ValueError):
+                    continue
+                if pid > 0:
+                    scores[pid] = sc
+            if scores:
+                baseline_map[slug] = scores
+
+    if not baseline_map:
+        return
+
+    if base_updated_at > 0 and base_date_brt:
+        clean_report["delta_baseline_updated_at"] = base_updated_at
+        clean_report["delta_baseline_date_brt"] = base_date_brt
+
+    for entry in clean_report.get("champions") or []:
+        if not isinstance(entry, dict):
+            continue
+        slug = str(entry.get("icon_slug") or "").strip()
+        slug_scores = baseline_map.get(slug)
+        if not slug_scores:
+            continue
+        for cand in [entry.get("champion"), entry.get("runner_up"), *(entry.get("top3") or [])]:
+            if not isinstance(cand, dict):
+                continue
+            try:
+                pid = int(cand.get("profile_id") or 0)
+                curr_sc = float(cand["score"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if pid in slug_scores:
+                prev_sc = slug_scores[pid]
+                cand["prev_score"] = round(prev_sc, 1)
+                cand["score_delta"] = round(curr_sc - prev_sc, 1)
+
+
 def export_battlegroup_champions_files(
     report: dict[str, Any],
     json_path: Path,
     csv_path: Path,
+    now_ts: int | None = None,
 ) -> None:
     """Exporta campeoes_battlegroups_br.json e campeoes_battlegroups_br.csv atomicamente (anti-CSV injection)."""
-    clean_report = {k: v for k, v in report.items() if not str(k).startswith("_")}
+    ref_ts = int(now_ts if now_ts is not None else time.time())
+    clean_report = json.loads(
+        json.dumps({k: v for k, v in report.items() if not str(k).startswith("_")}, ensure_ascii=False)
+    )
+    _apply_bg_daily_deltas(clean_report, json_path, ref_ts)
     atomic_write_text(json_path, json.dumps(clean_report, ensure_ascii=False, indent=2) + "\n")
 
     buf = io.StringIO()

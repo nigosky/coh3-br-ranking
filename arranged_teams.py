@@ -23,6 +23,7 @@ from relic_ranking import (
     BASE_URL as RELIC_BASE_URL,
     LEADERBOARD_ID_TO_MODE_FACTION,
     TITLE_STEAM,
+    _brt_date_str,
 )
 from roster import (
     CORE_BR_ROSTER,
@@ -1181,6 +1182,59 @@ def compute_unified_2v2_arranged_teams(
     return unified_teams
 
 
+def _load_team_delta_baseline(
+    json_path: Path,
+    now_ts: int,
+) -> tuple[int, str, dict[str, tuple[float, int]]]:
+    """Carrega referência do dia anterior (BRT) para elo_delta e rank_delta nos Times Arranjados."""
+    if not json_path.is_file():
+        return 0, "", {}
+    try:
+        prev_doc = json.loads(json_path.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return 0, "", {}
+    if not isinstance(prev_doc, dict):
+        return 0, "", {}
+    prev_updated_at = int(prev_doc.get("updated_at") or 0)
+    today_brt = _brt_date_str(now_ts)
+    prev_brt = _brt_date_str(prev_updated_at)
+    prev_rows = prev_doc.get("teams")
+    if not isinstance(prev_rows, list):
+        return 0, "", {}
+
+    baseline: dict[str, tuple[float, int]] = {}
+    if prev_brt and prev_brt != today_brt:
+        for row in prev_rows:
+            if not isinstance(row, dict):
+                continue
+            pkey = str(row.get("pair_key") or "").strip()
+            if not pkey:
+                continue
+            try:
+                elo_val = float(row["avg_elo"])
+                rk = int(row.get("br_rank") or 0)
+            except (KeyError, TypeError, ValueError):
+                continue
+            baseline[pkey] = (round(elo_val, 1), rk)
+        return prev_updated_at, prev_brt, baseline
+
+    saved_updated_at = int(prev_doc.get("delta_baseline_updated_at") or 0)
+    saved_date_brt = str(prev_doc.get("delta_baseline_date_brt") or "")
+    for row in prev_rows:
+        if not isinstance(row, dict) or row.get("prev_avg_elo") is None:
+            continue
+        pkey = str(row.get("pair_key") or "").strip()
+        if not pkey:
+            continue
+        try:
+            elo_val = float(row["prev_avg_elo"])
+            rk = int(row.get("prev_br_rank") or 0)
+        except (KeyError, TypeError, ValueError):
+            continue
+        baseline[pkey] = (round(elo_val, 1), rk)
+    return saved_updated_at, saved_date_brt, baseline
+
+
 def export_arranged_teams_files(
     teams: list[dict[str, Any]],
     json_path: Path,
@@ -1188,27 +1242,44 @@ def export_arranged_teams_files(
     inactive_days: int = DEFAULT_INACTIVE_DAYS,
     min_total_games: int = MIN_TOTAL_GAMES_ARRANGED_TEAM,
     max_teams: int = MAX_ARRANGED_TEAMS_TOP_N,
+    now_ts: int | None = None,
 ) -> None:
     """Exporta atomicamente o ranking unificado Top 32 de times brasileiros 2v2 arranjados em JSON e CSV."""
-    vet_teams_cnt = sum(1 for t in teams if t.get("has_veterano"))
-    json_str = json.dumps(
-        {
-            "updated_at": int(time.time()),
-            "source": "coh3stats_open_data_matches",
-            "mode": "2v2",
-            "methodology": "full_history_elo_avg_axis_allies_both_br_min10_total_games_active_only_top32",
-            "inactive_days_cutoff": int(inactive_days),
-            "min_games_per_side": MIN_GAMES_FOR_ARRANGED_TEAM,
-            "min_total_games": int(min_total_games),
-            "top_n_limit": int(max_teams),
-            "total_teams": len(teams),
-            "active_teams": len(teams),
-            "veteranos_teams_count": vet_teams_cnt,
-            "teams": teams,
-        },
-        ensure_ascii=False,
-        indent=2,
-    )
+    ref_ts = int(now_ts if now_ts is not None else time.time())
+    baseline_updated_at, baseline_date_brt, baseline_map = _load_team_delta_baseline(json_path, ref_ts)
+    out_teams: list[dict[str, Any]] = []
+    for raw_t in teams:
+        t = dict(raw_t)
+        pkey = str(t.get("pair_key") or "").strip()
+        prev_info = baseline_map.get(pkey)
+        if prev_info is not None:
+            prev_elo, prev_rank = prev_info
+            t["prev_avg_elo"] = round(prev_elo, 1)
+            t["elo_delta"] = round(float(t["avg_elo"]) - prev_elo, 1)
+            if prev_rank > 0:
+                t["prev_br_rank"] = int(prev_rank)
+                t["rank_delta"] = int(prev_rank - int(t.get("br_rank") or 0))
+        out_teams.append(t)
+
+    vet_teams_cnt = sum(1 for t in out_teams if t.get("has_veterano"))
+    payload: dict[str, Any] = {
+        "updated_at": ref_ts,
+        "source": "coh3stats_open_data_matches",
+        "mode": "2v2",
+        "methodology": "full_history_elo_avg_axis_allies_both_br_min10_total_games_active_only_top32",
+        "inactive_days_cutoff": int(inactive_days),
+        "min_games_per_side": MIN_GAMES_FOR_ARRANGED_TEAM,
+        "min_total_games": int(min_total_games),
+        "top_n_limit": int(max_teams),
+        "total_teams": len(out_teams),
+        "active_teams": len(out_teams),
+        "veteranos_teams_count": vet_teams_cnt,
+    }
+    if baseline_updated_at > 0 and baseline_date_brt:
+        payload["delta_baseline_updated_at"] = baseline_updated_at
+        payload["delta_baseline_date_brt"] = baseline_date_brt
+    payload["teams"] = out_teams
+    json_str = json.dumps(payload, ensure_ascii=False, indent=2)
 
     csv_buf = io.StringIO()
     writer = csv.writer(csv_buf, lineterminator="\n")

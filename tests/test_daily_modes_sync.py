@@ -5,9 +5,12 @@ from __future__ import annotations
 import unittest
 
 from daily_modes_sync import (
+    _apply_team_daily_deltas,
     _apply_team_match,
     _build_corrida_export,
+    _race_season_phase,
     build_arranged_teams_export,
+    compute_corrida_1v1_snapshot,
     extract_daily_modes_from_matches,
 )
 
@@ -122,6 +125,87 @@ class TestDailyModesSync(unittest.TestCase):
         )
         self.assertEqual(corr["total_matches"], 1)
         self.assertEqual(corr["source"], "official_json")
+
+    def test_corrida_smurf_purge_phase_and_daily_deltas(self) -> None:
+        base_ts = 1_797_800_000  # 2026-12-20 (preseason)
+        next_day_ts = base_ts + 86400
+        same_day_ts = next_day_ts + 3600
+        matches = [
+            {"match_id": 5001, "mode": "1v1", "completed_at": 1_797_000_000, "br_winners": [1], "br_losers": [2], "matchtype_id": 20, "sources": ["coh3stats"]},
+            {"match_id": 5002, "mode": "1v1", "completed_at": 1_797_000_100, "br_winners": [1], "br_losers": [99], "matchtype_id": 20, "sources": ["coh3stats"]},
+        ]
+        sp_map = {1: 1600.0, 2: 1400.0}
+        active = {1, 2}
+        day1 = _build_corrida_export(
+            {"season_year": 2027, "phase": "preseason", "matches": matches},
+            [],
+            scanned_profiles=50,
+            now_ts=base_ts,
+            smurf_pids={99},
+            confirmed_foreign_pids=set(),
+            sp_by_pid=sp_map,
+            active_pids=active,
+        )
+        self.assertEqual(day1["total_matches"], 1)  # 5002 com smurf 99 purgada!
+        self.assertEqual(day1["phase"], "preseason")
+        self.assertIn("1", day1["standings_snapshot"])
+        self.assertNotIn("delta_baseline_by_pid", day1)
+
+        day2 = _build_corrida_export(
+            day1,
+            [{"match_id": 5003, "mode": "1v1", "completed_at": 1_797_005_000, "br_winners": [1], "br_losers": [2], "matchtype_id": 20, "sources": ["coh3stats"]}],
+            scanned_profiles=50,
+            now_ts=next_day_ts,
+            smurf_pids={99},
+            sp_by_pid=sp_map,
+            active_pids=active,
+        )
+        self.assertEqual(day2["total_matches"], 2)
+        self.assertIn("delta_baseline_by_pid", day2)
+        self.assertGreater(day2["standings_snapshot"]["1"][0], day2["delta_baseline_by_pid"]["1"][0])
+
+        # Reexecução no mesmo dia BRT preserva a base anterior!
+        day2_rerun = _build_corrida_export(
+            day2,
+            [],
+            scanned_profiles=50,
+            now_ts=same_day_ts,
+            smurf_pids={99},
+            sp_by_pid=sp_map,
+            active_pids=active,
+        )
+        self.assertEqual(day2_rerun["delta_baseline_date_brt"], day2["delta_baseline_date_brt"])
+        self.assertEqual(day2_rerun["delta_baseline_by_pid"]["1"], day2["delta_baseline_by_pid"]["1"])
+        self.assertEqual(_race_season_phase(1_798_772_400), "official")
+
+        # Deltas diários de Times 3v3/4v4 (rollover BRT + idempotência no mesmo dia)
+        prev_team_doc = {
+            "updated_at": base_ts,
+            "teams": [{"pair_key": "1_2_3", "avg_elo": 1300.0, "br_rank": 2}],
+        }
+        curr_team_doc = {
+            "updated_at": next_day_ts,
+            "teams": [{"pair_key": "1_2_3", "avg_elo": 1322.5, "br_rank": 1}],
+        }
+        _apply_team_daily_deltas(curr_team_doc, prev_team_doc, next_day_ts)
+        self.assertEqual(curr_team_doc["teams"][0]["elo_delta"], 22.5)
+        self.assertEqual(curr_team_doc["teams"][0]["rank_delta"], 1)
+        rerun_team_doc = {
+            "updated_at": same_day_ts,
+            "teams": [{"pair_key": "1_2_3", "avg_elo": 1325.0, "br_rank": 1}],
+        }
+        _apply_team_daily_deltas(rerun_team_doc, curr_team_doc, same_day_ts)
+        self.assertEqual(rerun_team_doc["teams"][0]["prev_avg_elo"], 1300.0)
+        self.assertEqual(rerun_team_doc["teams"][0]["elo_delta"], 25.0)
+
+        snap = compute_corrida_1v1_snapshot(
+            day2["matches"],
+            phase="preseason",
+            sp_by_pid=sp_map,
+            active_pids=active,
+            now_ts=next_day_ts,
+        )
+        self.assertEqual(snap["1"][2], 2)
 
 
 if __name__ == "__main__":

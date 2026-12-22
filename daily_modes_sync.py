@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import sys
 import time
@@ -28,6 +29,7 @@ from arranged_teams import (
     _normalize_unix_seconds,
 )
 from comebacks import _fetch_remote_br_community
+from relic_ranking import _brt_date_str
 from roster import (
     CORE_BR_ROSTER,
     MANUAL_OTHER_BR_ALIASES,
@@ -73,6 +75,30 @@ SUSPECTED_FOREIGN_PATH_RE = re.compile(
     r"^/nigosky/coh3-br-lobby-radar/main/suspected_foreign_br\.json$"
 )
 MAX_FOREIGN_JSON_BYTES = 2 * 1024 * 1024
+
+PRESEASON_START_UTC_SECONDS = int(datetime(2026, 7, 1, 3, 0, 0, tzinfo=timezone.utc).timestamp())
+RACE_START_UTC_SECONDS = int(datetime(2027, 1, 1, 3, 0, 0, tzinfo=timezone.utc).timestamp())
+RACE_END_UTC_SECONDS = int(datetime(2028, 1, 1, 2, 59, 59, tzinfo=timezone.utc).timestamp())
+RACE_BAYESIAN_PRIOR_STRENGTH = 10.0
+RACE_BAYESIAN_PRIOR_MEAN = 0.5
+RACE_SOS_REFERENCE_SP = 1500.0
+RACE_SOS_FALLBACK_OPP_SP = 1200.0
+RACE_SOS_MIN_FACTOR = 0.7
+RACE_SOS_MAX_FACTOR = 1.6
+RACE_TRACK_REFERENCE_SP = 1500.0
+RACE_TRACK_SP_STEP = 4000.0
+RACE_TRACK_MIN_FACTOR = 0.85
+RACE_TRACK_MAX_FACTOR = 1.25
+RACE_TRACK_TIERS: tuple[tuple[int, int], ...] = (
+    (0, 1),
+    (1000, 2),
+    (1200, 3),
+    (1400, 4),
+    (1600, 5),
+    (1900, 6),
+)
+RACE_UPSET_WEIGHT_PER_TIER = 0.35
+RACE_UPSET_BONUS_PER_TIER = 8.0
 
 
 def _race_side(race_id: int) -> str:
@@ -671,21 +697,271 @@ def build_arranged_teams_export(
     }
 
 
+def _race_season_phase(now_ts: int) -> str:
+    if now_ts < RACE_START_UTC_SECONDS:
+        return "preseason"
+    if now_ts <= RACE_END_UTC_SECONDS:
+        return "official"
+    return "completed"
+
+
+def _race_track_tier_num(sp: float) -> int:
+    safe_sp = float(sp) if sp > 0 else 0.0
+    tier = 1
+    for min_sp, num in RACE_TRACK_TIERS:
+        if safe_sp >= min_sp:
+            tier = num
+    return tier
+
+
+def _race_sos_factor(opp_sp: float) -> float:
+    safe_sp = float(opp_sp) if opp_sp > 0 else RACE_SOS_FALLBACK_OPP_SP
+    clamped = max(RACE_SOS_MIN_FACTOR, min(RACE_SOS_MAX_FACTOR, safe_sp / RACE_SOS_REFERENCE_SP))
+    return round(clamped, 3)
+
+
+def _race_track_factor(sp: float) -> float:
+    if sp <= 0:
+        return 1.0
+    raw = 1.0 + (float(sp) - RACE_TRACK_REFERENCE_SP) / RACE_TRACK_SP_STEP
+    return round(max(RACE_TRACK_MIN_FACTOR, min(RACE_TRACK_MAX_FACTOR, raw)), 3)
+
+
+def _apply_team_daily_deltas(doc: dict[str, Any], prev_doc: dict[str, Any] | None, now_ts: int) -> None:
+    """Anexa prev_avg_elo, elo_delta, prev_br_rank e rank_delta comparando com o dia BRT anterior."""
+    if not isinstance(prev_doc, dict):
+        return
+    prev_rows = prev_doc.get("teams")
+    if not isinstance(prev_rows, list):
+        return
+    prev_updated_at = int(prev_doc.get("updated_at") or 0)
+    today_brt = _brt_date_str(now_ts)
+    prev_brt = _brt_date_str(prev_updated_at)
+
+    baseline: dict[str, tuple[float, int]] = {}
+    if prev_brt and prev_brt != today_brt:
+        base_ts = prev_updated_at
+        base_date = prev_brt
+        for row in prev_rows:
+            if not isinstance(row, dict):
+                continue
+            pkey = str(row.get("pair_key") or "").strip()
+            if not pkey:
+                continue
+            try:
+                baseline[pkey] = (round(float(row["avg_elo"]), 1), int(row.get("br_rank") or 0))
+            except (KeyError, TypeError, ValueError):
+                continue
+    else:
+        base_ts = int(prev_doc.get("delta_baseline_updated_at") or 0)
+        base_date = str(prev_doc.get("delta_baseline_date_brt") or "")
+        for row in prev_rows:
+            if not isinstance(row, dict) or row.get("prev_avg_elo") is None:
+                continue
+            pkey = str(row.get("pair_key") or "").strip()
+            if not pkey:
+                continue
+            try:
+                baseline[pkey] = (round(float(row["prev_avg_elo"]), 1), int(row.get("prev_br_rank") or 0))
+            except (KeyError, TypeError, ValueError):
+                continue
+
+    if not baseline:
+        return
+    if base_ts > 0 and base_date:
+        doc["delta_baseline_updated_at"] = base_ts
+        doc["delta_baseline_date_brt"] = base_date
+    for t in doc.get("teams") or []:
+        pkey = str(t.get("pair_key") or "").strip()
+        prev_info = baseline.get(pkey)
+        if prev_info is None:
+            continue
+        prev_elo, prev_rank = prev_info
+        t["prev_avg_elo"] = round(prev_elo, 1)
+        t["elo_delta"] = round(float(t["avg_elo"]) - prev_elo, 1)
+        if prev_rank > 0:
+            t["prev_br_rank"] = int(prev_rank)
+            t["rank_delta"] = int(prev_rank - int(t.get("br_rank") or 0))
+
+
+def _load_sp_and_active_maps(
+    base_dir: Path,
+    comm_doc: dict[str, Any] | None,
+    *,
+    now_ts: int,
+) -> tuple[dict[int, float], set[int]]:
+    """Carrega Skill Points calibrados (Veteranos + comunidade) e IDs ativos (<=30d)."""
+    sp_by_pid: dict[int, float] = {}
+    active_pids: set[int] = set()
+    cutoff_ts = int(now_ts) - INACTIVE_DAYS_CUTOFF * 86400
+
+    unified_doc = _load_json_safe(base_dir / "ranking_unificado_br.json")
+    for row in (unified_doc or {}).get("rankings") or []:
+        if not isinstance(row, dict):
+            continue
+        try:
+            pid = int(row.get("profile_id") or 0)
+            sp = float(row.get("skill_points") or 0.0)
+        except (TypeError, ValueError):
+            continue
+        if pid > 0 and sp > 0:
+            sp_by_pid[pid] = sp
+        lmd = int(row.get("last_match_date") or 0)
+        if pid > 0 and not row.get("inactive_fallback") and (lmd <= 0 or lmd >= cutoff_ts):
+            active_pids.add(pid)
+
+    comm_deltas = _load_json_safe(base_dir / "community_sp_deltas_br.json")
+    for pid_str, tup in ((comm_deltas or {}).get("by_profile_id") or {}).items():
+        if not isinstance(tup, list) or not tup:
+            continue
+        try:
+            pid = int(pid_str)
+            sp = float(tup[0] or 0.0)
+        except (TypeError, ValueError):
+            continue
+        if pid > 0 and pid not in sp_by_pid and 0 < sp <= 6000:
+            sp_by_pid[pid] = sp
+
+    if isinstance(comm_doc, dict):
+        for bucket_name in ("players", "dormant_players"):
+            bucket = comm_doc.get(bucket_name)
+            entries = (
+                bucket.values()
+                if isinstance(bucket, dict)
+                else (bucket if isinstance(bucket, list) else [])
+            )
+            for row in entries:
+                if not isinstance(row, dict):
+                    continue
+                try:
+                    pid = int(row.get("profile_id") or 0)
+                    lmd = int(row.get("last_match_date") or 0)
+                except (TypeError, ValueError):
+                    continue
+                if pid > 0 and lmd >= cutoff_ts:
+                    active_pids.add(pid)
+
+    return sp_by_pid, active_pids
+
+
+def compute_corrida_1v1_snapshot(
+    matches: list[dict[str, Any]],
+    *,
+    phase: str,
+    sp_by_pid: dict[int, float],
+    active_pids: set[int],
+    now_ts: int,
+) -> dict[str, list[float | int]]:
+    """Replica exatamente a fórmula da Corrida BR 1v1 (brRace.ts) para gerar snapshot diário compacto."""
+    if not sp_by_pid:
+        return {}
+    min_ts = PRESEASON_START_UTC_SECONDS if phase == "preseason" else RACE_START_UTC_SECONDS
+    max_ts = (RACE_START_UTC_SECONDS - 1) if phase == "preseason" else RACE_END_UTC_SECONDS
+    active_cutoff = int(now_ts) - INACTIVE_DAYS_CUTOFF * 86400
+
+    acc: dict[int, dict[str, float | int]] = {}
+
+    def _ensure(pid: int) -> dict[str, float | int]:
+        rec = acc.get(pid)
+        if rec is None:
+            rec = {"w": 0, "l": 0, "ww": 0.0, "wm": 0.0, "steps": 0, "last": 0}
+            acc[pid] = rec
+        return rec
+
+    seen_ids: set[int] = set()
+    for m in matches:
+        if not isinstance(m, dict) or str(m.get("mode") or "") != "1v1":
+            continue
+        mid = int(m.get("match_id") or 0)
+        if mid <= 0 or mid in seen_ids:
+            continue
+        mtype = m.get("matchtype_id")
+        if isinstance(mtype, int) and mtype not in AUTOMATCH_1V1_TYPES:
+            continue
+        ts = int(m.get("completed_at") or 0)
+        if ts < min_ts or ts > max_ts:
+            continue
+        bw = m.get("br_winners") or []
+        bl = m.get("br_losers") or []
+        if len(bw) != 1 or len(bl) != 1 or int(bw[0]) == int(bl[0]):
+            continue
+        seen_ids.add(mid)
+        wpid, lpid = int(bw[0]), int(bl[0])
+        w_sp = sp_by_pid.get(wpid, RACE_SOS_FALLBACK_OPP_SP)
+        l_sp = sp_by_pid.get(lpid, RACE_SOS_FALLBACK_OPP_SP)
+        win_opp = _race_sos_factor(l_sp)
+        lose_opp = _race_sos_factor(w_sp)
+        upset_diff = max(0, _race_track_tier_num(l_sp) - _race_track_tier_num(w_sp))
+        upset_mult = round(1.0 + upset_diff * RACE_UPSET_WEIGHT_PER_TIER, 3)
+        win_w = 2.0 * win_opp * upset_mult
+        loss_w = 2.0 / lose_opp
+
+        wa = _ensure(wpid)
+        wa["w"] = int(wa["w"]) + 1
+        wa["ww"] = float(wa["ww"]) + win_w
+        wa["wm"] = float(wa["wm"]) + win_w
+        wa["steps"] = int(wa["steps"]) + upset_diff
+        wa["last"] = max(int(wa["last"]), ts)
+
+        la = _ensure(lpid)
+        la["l"] = int(la["l"]) + 1
+        la["wm"] = float(la["wm"]) + loss_w
+        la["last"] = max(int(la["last"]), ts)
+
+    rows: list[tuple[float, int, float, float, int, float, int, int, int]] = []
+    for pid, a in acc.items():
+        total = int(a["w"]) + int(a["l"])
+        if total <= 0:
+            continue
+        if pid not in active_pids and int(a["last"]) < active_cutoff:
+            continue
+        player_sp = sp_by_pid.get(pid, 0.0)
+        if player_sp <= 0.0:
+            continue
+        denom = float(a["wm"]) + RACE_BAYESIAN_PRIOR_STRENGTH
+        bayes = round(((float(a["ww"]) + RACE_BAYESIAN_PRIOR_STRENGTH * RACE_BAYESIAN_PRIOR_MEAN) / denom) * 100.0, 2) if denom > 0 else 50.0
+        tf = _race_track_factor(player_sp)
+        ub = round(int(a["steps"]) * RACE_UPSET_BONUS_PER_TIER, 1)
+        score = round(math.sqrt(total) * bayes * tf + ub, 1)
+        rows.append((score, total, bayes, float(a["ww"]), int(a["w"]), player_sp, pid, int(a["w"]), int(a["l"])))
+
+    rows.sort(key=lambda r: (-r[0], -r[1], -r[2], -r[3], -r[4], -r[5], r[6]))
+    return {
+        str(r[6]): [round(r[0], 1), idx, int(r[1]), int(r[7]), int(r[8])]
+        for idx, r in enumerate(rows, start=1)
+    }
+
+
 def _build_corrida_export(
     existing_doc: dict[str, Any] | None,
     new_matches: list[dict[str, Any]],
     *,
     scanned_profiles: int,
     now_ts: int,
+    smurf_pids: set[int] | None = None,
+    confirmed_foreign_pids: set[int] | None = None,
+    sp_by_pid: dict[int, float] | None = None,
+    active_pids: set[int] | None = None,
 ) -> dict[str, Any]:
+    smurfs = smurf_pids or set()
+    foreign = confirmed_foreign_pids or set()
     by_mid: dict[int, dict[str, Any]] = {}
+    purged = 0
     for m in (existing_doc or {}).get("matches") or []:
-        if isinstance(m, dict) and m.get("match_id"):
-            by_mid[int(m["match_id"])] = dict(m)
+        if not isinstance(m, dict) or not m.get("match_id"):
+            continue
+        pids = [int(x) for x in (m.get("br_winners") or []) + (m.get("br_losers") or []) if str(x).isdigit()]
+        if any(p in smurfs or p in foreign for p in pids):
+            purged += 1
+            continue
+        by_mid[int(m["match_id"])] = dict(m)
     added = 0
     for nm in new_matches:
         mid = int(nm["match_id"])
         if mid in by_mid:
+            continue
+        pids = [int(x) for x in (nm.get("br_winners") or []) + (nm.get("br_losers") or []) if str(x).isdigit()]
+        if any(p in smurfs or p in foreign for p in pids):
             continue
         nm_copy = dict(nm)
         nm_copy["stored_at"] = int(now_ts)
@@ -705,10 +981,10 @@ def _build_corrida_export(
         for s in set(srcs):
             by_source[s] += 1
 
-    logger.info("Corrida BR 1v1: +%d partida(s) nova(s) (total %d).", added, len(ordered))
-    return {
+    phase = _race_season_phase(int(now_ts))
+    out: dict[str, Any] = {
         "season_year": int((existing_doc or {}).get("season_year") or 2027),
-        "phase": str((existing_doc or {}).get("phase") or "preseason"),
+        "phase": phase,
         "source": "official_json",
         "updated_at": int(now_ts),
         "scanned_profiles": max(int(scanned_profiles), int((existing_doc or {}).get("scanned_profiles") or 0)),
@@ -718,8 +994,38 @@ def _build_corrida_export(
             "multiSourceVerified": multi,
             "bySource": by_source,
         },
-        "matches": ordered,
     }
+
+    if sp_by_pid is not None and active_pids is not None:
+        curr_snap = compute_corrida_1v1_snapshot(
+            ordered,
+            phase=phase,
+            sp_by_pid=sp_by_pid,
+            active_pids=active_pids,
+            now_ts=int(now_ts),
+        )
+        if curr_snap:
+            out["standings_snapshot"] = curr_snap
+        prev_ts = int((existing_doc or {}).get("updated_at") or 0)
+        today_brt = _brt_date_str(int(now_ts))
+        prev_brt = _brt_date_str(prev_ts)
+        prev_phase = str((existing_doc or {}).get("phase") or phase)
+        if prev_phase == phase:
+            if prev_brt and prev_brt != today_brt and isinstance((existing_doc or {}).get("standings_snapshot"), dict) and existing_doc["standings_snapshot"]:
+                out["delta_baseline_updated_at"] = prev_ts
+                out["delta_baseline_date_brt"] = prev_brt
+                out["delta_baseline_by_pid"] = existing_doc["standings_snapshot"]
+            elif prev_brt == today_brt and isinstance((existing_doc or {}).get("delta_baseline_by_pid"), dict) and existing_doc["delta_baseline_by_pid"]:
+                base_ts = int((existing_doc or {}).get("delta_baseline_updated_at") or 0)
+                base_date = str((existing_doc or {}).get("delta_baseline_date_brt") or "")
+                if base_ts > 0 and base_date:
+                    out["delta_baseline_updated_at"] = base_ts
+                    out["delta_baseline_date_brt"] = base_date
+                out["delta_baseline_by_pid"] = existing_doc["delta_baseline_by_pid"]
+
+    out["matches"] = ordered
+    logger.info("Corrida BR 1v1: +%d nova(s), -%d purgada(s) (total %d).", added, purged, len(ordered))
+    return out
 
 
 def sync_daily_modes(
@@ -864,6 +1170,7 @@ def sync_daily_modes(
         confirmed_foreign_pids=confirmed_foreign,
         now_ts=ref_ts,
     )
+    _apply_team_daily_deltas(out_3v3, p3_doc, ref_ts)
     out_4v4 = build_arranged_teams_export(
         state["teams_4v4"],
         mode="4v4",
@@ -872,11 +1179,17 @@ def sync_daily_modes(
         confirmed_foreign_pids=confirmed_foreign,
         now_ts=ref_ts,
     )
+    _apply_team_daily_deltas(out_4v4, p4_doc, ref_ts)
+    sp_by_pid, active_pids = _load_sp_and_active_maps(base_dir, comm_doc, now_ts=ref_ts)
     out_corrida = _build_corrida_export(
         corr_doc,
         new_race_matches,
         scanned_profiles=len(br_meta),
         now_ts=ref_ts,
+        smurf_pids=smurf_pids,
+        confirmed_foreign_pids=confirmed_foreign,
+        sp_by_pid=sp_by_pid,
+        active_pids=active_pids,
     )
 
     atomic_write_text(state_path, json.dumps(state, ensure_ascii=False, separators=(",", ":")) + "\n")
