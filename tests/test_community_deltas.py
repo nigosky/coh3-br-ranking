@@ -1,12 +1,16 @@
-"""Testes unitários da rotina diária de deltas de Skill Points da comunidade BR."""
+"""Testes unitários da rotina diária de Skill Points, Anti-Carry v4 e deltas da comunidade BR."""
 
 from __future__ import annotations
 
 import unittest
 
+from anti_carry import ANTI_CARRY_VERSION
 from community_deltas import (
+    _collect_combined_anticarry_inputs,
+    _select_pids_needing_history_fetch,
     build_community_deltas_payload,
     compute_player_mode_elos_and_sp,
+    extract_history_anticarry_bundle,
     select_target_community_players,
 )
 
@@ -24,18 +28,16 @@ class TestCommunityDeltas(unittest.TestCase):
             },
         }
         sp, elos = compute_player_mode_elos_and_sp(player)
-        # 1v1: 1000 + 500*2.0 = 2000 (âncora)
-        # 2v2: 1000 + 400*1.5 = 1600 -> bonus 0.15 * 600 = 90
-        # 4v4: 1000 + 200*1.0 = 1200 -> bonus 0.15 * 200 = 30
         self.assertEqual(elos, {"1v1": 1500, "2v2": 1400, "4v4": 1200})
         self.assertEqual(sp, 2120)
 
-    def test_select_target_community_players_filters_window_and_veteranos(self) -> None:
+    def test_select_target_community_players_filters_window_veteranos_and_smurfs(self) -> None:
         now_ts = 1_800_000_000
         comm = {
             "players": {
                 "100": {"profile_id": 100, "steam_id": "76561198000000100", "last_match_date": now_ts - 86400},
                 "200": {"profile_id": 200, "steam_id": "76561198000000200", "last_match_date": now_ts - 86400},
+                "1297821": {"profile_id": 1297821, "steam_id": "76561198000000999", "last_match_date": now_ts - 86400},
             },
             "dormant_players": {
                 "300": {"profile_id": 300, "steam_id": "76561198000000300", "last_match_date": now_ts - 35 * 86400},
@@ -45,50 +47,176 @@ class TestCommunityDeltas(unittest.TestCase):
         targets = select_target_community_players(comm, now_ts=now_ts, lookback_days=45, exclude_pids={200})
         self.assertEqual([t["profile_id"] for t in targets], [100, 300])
 
-    def test_build_community_deltas_payload_rotates_day_and_is_idempotent_same_day(self) -> None:
+    def test_build_community_deltas_payload_v4_rotation_and_migration_guard(self) -> None:
         day1_ts = 1_797_827_600  # 2026-12-21 BRT
         day2_ts = day1_ts + 86400  # 2026-12-22 BRT
         day2_later = day2_ts + 3600
 
-        # Dia 1 (seed inicial)
-        d1 = build_community_deltas_payload(
-            existing_doc=None,
-            fresh_stats={
-                100: (1500, {"1v1": 1250}),
-                200: (1800, {"2v2": 1500}),
+        # Legado sem anti_carry_version -> migração reseta delta para 0 (sem seta vermelha artificial)
+        legacy_doc = {
+            "updated_at": day1_ts,
+            "date_brt": "2026-12-21",
+            "baseline_updated_at": day1_ts,
+            "baseline_date_brt": "2026-12-21",
+            "by_profile_id": {
+                "100": [1800, 1800, 0, 1100, 1400, 0, 0],
+                "999999": [1500, 1500, 0, 1250, 0, 0, 0],  # legado ausente deve ser descartado
             },
-            now_ts=day1_ts,
-        )
-        self.assertEqual(d1["date_brt"], d1["baseline_date_brt"])
-        self.assertEqual(d1["by_profile_id"]["100"], [1500, 1500, 0, 1250, 0, 0, 0])
-
-        # Dia 2 (rotaciona base do Dia 1)
-        d2 = build_community_deltas_payload(
-            existing_doc=d1,
+        }
+        migrated = build_community_deltas_payload(
+            existing_doc=legacy_doc,
             fresh_stats={
-                100: (1525, {"1v1": 1262}),
-                200: (1780, {"2v2": 1490}),
-                300: (1400, {"1v1": 1200}),
+                100: {
+                    "skill_points": 1650.5,
+                    "raw_skill_points": 1800.0,
+                    "carry_mult": 0.85,
+                    "carry_risk": 0.68,
+                    "carry_sp_delta": -149.5,
+                    "carry_2v2_share": 62.5,
+                    "avg_ally_elo_gap": 135.2,
+                    "mode_max_elos": {"1v1": 1100, "2v2": 1400},
+                    "mode_effective_elos": {"1v1": 1100.0, "2v2": 1300.3},
+                }
             },
             now_ts=day2_ts,
+            team_n_by_pid={100: 14},
+            inactive_pids={300},
         )
-        self.assertEqual(d2["baseline_date_brt"], d1["date_brt"])
-        self.assertEqual(d2["by_profile_id"]["100"], [1525, 1500, 25, 1262, 0, 0, 0])
-        self.assertEqual(d2["by_profile_id"]["200"], [1780, 1800, -20, 0, 1490, 0, 0])
-        self.assertEqual(d2["by_profile_id"]["300"], [1400, 1400, 0, 1200, 0, 0, 0])
+        self.assertEqual(migrated["anti_carry_version"], ANTI_CARRY_VERSION)
+        self.assertEqual(migrated["anti_carry_adjusted_count"], 1)
+        self.assertEqual(migrated["telemetry_covered_count"], 1)
+        self.assertNotIn("999999", migrated["by_profile_id"])
+        row100 = migrated["by_profile_id"]["100"]
+        self.assertEqual(len(row100), 17)
+        self.assertEqual(row100[0], 1650.5)
+        self.assertEqual(row100[1], 1650.5)
+        self.assertEqual(row100[2], 0)
+        self.assertEqual(row100[7], 1800)
+        self.assertEqual(row100[8], 0.85)
+        self.assertEqual(row100[10], -149.5)
+        self.assertEqual(row100[15], 135.2)
+        self.assertEqual(row100[16], 14)
 
-        # Segunda execução no Dia 2 preserva a base do Dia 1
-        d2_b = build_community_deltas_payload(
-            existing_doc=d2,
+        # Dia seguinte (já com v4) -> calcula delta real
+        day3_ts = day2_ts + 86400
+        d3 = build_community_deltas_payload(
+            existing_doc=migrated,
             fresh_stats={
-                100: (1530, {"1v1": 1265}),
+                100: {
+                    "skill_points": 1675.5,
+                    "raw_skill_points": 1825.0,
+                    "carry_mult": 0.85,
+                    "carry_risk": 0.68,
+                    "carry_sp_delta": -149.5,
+                    "carry_2v2_share": 62.5,
+                    "avg_ally_elo_gap": 135.2,
+                    "mode_max_elos": {"1v1": 1100, "2v2": 1417},
+                    "mode_effective_elos": {"1v1": 1100.0, "2v2": 1317.0},
+                },
+                300: (1400, {"1v1": 1200}),
             },
-            now_ts=day2_later,
+            now_ts=day3_ts,
+            team_n_by_pid={100: 14, 300: 0},
+            inactive_pids={300},
         )
-        self.assertEqual(d2_b["baseline_date_brt"], d1["date_brt"])
-        self.assertEqual(d2_b["by_profile_id"]["100"], [1530, 1500, 30, 1265, 0, 0, 0])
-        # Jogador ausente na varredura parcial é preservado
-        self.assertEqual(d2_b["by_profile_id"]["200"][0], 1780)
+        self.assertEqual(d3["baseline_date_brt"], migrated["date_brt"])
+        self.assertEqual(d3["by_profile_id"]["100"][2], 25)
+        self.assertIsNone(d3["by_profile_id"]["300"][15])
+        self.assertEqual(d3["inactive_tracked"], 1)
+        self.assertEqual(d3["active_tracked"], 1)
+
+        # Segunda execução no mesmo dia preserva a base BRT e entradas ausentes
+        d3_b = build_community_deltas_payload(
+            existing_doc=d3,
+            fresh_stats={100: (1685.5, {"1v1": 1100, "2v2": 1423})},
+            now_ts=day2_later + 86400,
+            team_n_by_pid={100: 14},
+            inactive_pids={300},
+        )
+        self.assertEqual(d3_b["baseline_date_brt"], migrated["date_brt"])
+        self.assertEqual(d3_b["by_profile_id"]["100"][2], 35)
+        self.assertIn("300", d3_b["by_profile_id"])
+
+    def test_extract_history_anticarry_bundle_and_incremental_selection(self) -> None:
+        match_2v2 = {
+            "id": 9001,
+            "matchtype_id": 2,
+            "completiontime": 1_800_000_000,
+            "matchhistorymember": [
+                {"profile_id": 100, "oldrating": 1150},
+                {"profile_id": 200, "oldrating": 1500},
+                {"profile_id": 300, "oldrating": 1300},
+                {"profile_id": 400, "oldrating": 1320},
+            ],
+            "matchhistoryreportresults": [
+                {
+                    "profile_id": 100,
+                    "teamid": 0,
+                    "race_id": 129494,
+                    "resulttype": 1,
+                    "counters": '{"gt":1200,"totalcmds":1400,"dmgdone":12000,"ekills":40,"edeaths":35,"pcap":6,"plost":4}',
+                },
+                {
+                    "profile_id": 200,
+                    "teamid": 0,
+                    "race_id": 203852,
+                    "resulttype": 1,
+                    "counters": '{"gt":1200,"totalcmds":2200,"dmgdone":28000,"ekills":90,"edeaths":20,"pcap":9,"plost":2}',
+                },
+                {
+                    "profile_id": 300,
+                    "teamid": 1,
+                    "race_id": 137123,
+                    "resulttype": 0,
+                    "counters": '{"gt":1200,"totalcmds":1500,"dmgdone":15000,"ekills":50,"edeaths":65,"pcap":4,"plost":7}',
+                },
+                {
+                    "profile_id": 400,
+                    "teamid": 1,
+                    "race_id": 198437,
+                    "resulttype": 0,
+                    "counters": '{"gt":1200,"totalcmds":1500,"dmgdone":15000,"ekills":50,"edeaths":65,"pcap":4,"plost":7}',
+                },
+            ],
+        }
+        t_rows, p_2v2, p_adj, _ = extract_history_anticarry_bundle([match_2v2], 100)
+        self.assertEqual(len(t_rows), 1)
+        self.assertEqual(t_rows[0][1], "2v2")
+        self.assertGreater(t_rows[0][2], 300.0)  # ally_elo_gap = +350
+        self.assertEqual(t_rows[0][5], 1)  # carried_match = 1
+        self.assertEqual(p_2v2, [[9001, 100, 200, 1]])
+        self.assertEqual(p_adj["200"], 1480.0)
+
+        # Inativo já em cache com mesmo lmd não precisa re-fetch; ativo stale ou lmd novo precisa
+        now_ts = 1_800_000_000
+        active_cutoff = now_ts - 45 * 86400
+        to_fetch = _select_pids_needing_history_fetch(
+            [10, 20, 30, 40],
+            {
+                10: {"last_match_date": now_ts - 100 * 86400},  # inativo sem cache
+                20: {"last_match_date": now_ts - 100 * 86400},  # inativo já em cache
+                30: {"last_match_date": now_ts - 2 * 86400},    # ativo com lmd novo
+                40: {"last_match_date": now_ts - 5 * 86400},    # ativo ok
+            },
+            {
+                "20": {"lmd": now_ts - 100 * 86400, "fetched_at": now_ts - 60 * 86400, "team_rows": []},
+                "30": {"lmd": now_ts - 10 * 86400, "fetched_at": now_ts - 86400, "team_rows": []},
+                "40": {"lmd": now_ts - 5 * 86400, "fetched_at": now_ts - 86400, "team_rows": []},
+            },
+            now_ts=now_ts,
+            active_cutoff_ts=active_cutoff,
+        )
+        self.assertEqual(to_fetch, [10, 30])
+
+        # Combinação deduplica match_id
+        rows, pairs, _, _ = _collect_combined_anticarry_inputs(
+            db_combat_rows=[{"match_id": 9001, "profile_id": 100, "mode": "2v2", "ally_elo_gap": 350.0, "dmg_vs_ally": 0.43, "kills_vs_ally": 0.44, "carried_match": 1, "my_elo": 1150.0, "completion_ts": 1_800_000_000}],
+            db_pairs_2v2=[(9001, 100, 200, 1)],
+            cache_by_pid={"100": {"team_rows": t_rows, "pairs_2v2": p_2v2, "peer_adj": p_adj, "peer_1v1": {}}},
+            all_target_pids={100},
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(len(pairs), 1)
 
 
 if __name__ == "__main__":

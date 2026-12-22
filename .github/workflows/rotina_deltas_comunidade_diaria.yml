@@ -25,7 +25,7 @@ jobs:
   sync-community-deltas:
     if: github.repository == 'nigosky/coh3-br-ranking' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: write
 
@@ -44,23 +44,26 @@ jobs:
           python3 -m py_compile community_deltas.py tests/test_community_deltas.py
           python3 -W error::ResourceWarning -m unittest tests/test_community_deltas.py -v
 
-      - name: Sincronizar Skill Points e deltas diarios da comunidade BR
+      - name: Sincronizar Skill Points, Anti-Carry v4 e deltas diarios da comunidade BR
         env:
           PYTHONDONTWRITEBYTECODE: "1"
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          # Backup agendado no mesmo dia BRT sai cedo se ja foi atualizado hoje
+          # Backup agendado no mesmo dia BRT sai cedo se ja foi atualizado hoje com Anti-Carry v4
           if [ "${EVENT_NAME}" = "schedule" ] && [ -f community_sp_deltas_br.json ]; then
-            ALREADY_DONE="$(python3 -c 'import json; from datetime import datetime, timedelta, timezone; from pathlib import Path; d=json.loads(Path("community_sp_deltas_br.json").read_text(encoding="utf-8-sig")); today=datetime.now(timezone(timedelta(hours=-3))).strftime("%Y-%m-%d"); print("true" if d.get("date_brt") == today else "false")')"
+            ALREADY_DONE="$(python3 -c 'import json; from datetime import datetime, timedelta, timezone; from pathlib import Path; d=json.loads(Path("community_sp_deltas_br.json").read_text(encoding="utf-8-sig")); today=datetime.now(timezone(timedelta(hours=-3))).strftime("%Y-%m-%d"); print("true" if d.get("date_brt") == today and d.get("anti_carry_version") == "v4_shared_anticarry" else "false")')"
             if [ "${ALREADY_DONE}" = "true" ]; then
-              echo "Deltas comunitarios ja atualizados hoje (BRT); encerrando backup idempotente."
+              echo "Deltas comunitarios (Anti-Carry v4) ja atualizados hoje (BRT); encerrando backup idempotente."
               exit 0
             fi
           fi
 
           python3 community_deltas.py
           python3 -m json.tool community_sp_deltas_br.json >/dev/null
+          if [ -f community_anticarry_cache.json ]; then
+            python3 -m json.tool community_anticarry_cache.json >/dev/null
+          fi
 
       - name: Auditoria anti-vazamento e persistencia automatica
         env:
@@ -69,14 +72,16 @@ jobs:
           set -euo pipefail
           SECRET_PATTERN='(((ptb|canary)\.)?discord(app)?\.com/api/(v[0-9]+/)?webhooks/[0-9]+|DISCORD_(RANKING_|DAILY_RECAP_|BATTLEGROUPS_)?WEBHOOK_URL=https://|STEAM_(WEB_)?API_KEY=[A-Za-z0-9]{16,}|[?&]key=[A-Za-z0-9]{16,64}|gh[posur]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (RSA|EC|OPENSSH|PRIVATE) KEY)'
 
-          if grep -RInE "${SECRET_PATTERN}" community_deltas.py community_sp_deltas_br.json 2>/dev/null; then
+          if grep -RInE "${SECRET_PATTERN}" community_deltas.py community_sp_deltas_br.json community_anticarry_cache.json 2>/dev/null; then
             echo "::error::Bloqueio de seguranca: padrao de credencial detectado!"
             exit 1
           fi
 
-          if [ -f community_sp_deltas_br.json ] && [ ! -L community_sp_deltas_br.json ]; then
-            git add -- community_sp_deltas_br.json
-          fi
+          for f in community_sp_deltas_br.json community_anticarry_cache.json; do
+            if [ -f "$f" ] && [ ! -L "$f" ]; then
+              git add -- "$f"
+            fi
+          done
 
           if git diff --cached --quiet; then
             echo "Nenhuma alteracao de deltas comunitarios neste ciclo."
@@ -104,12 +109,12 @@ jobs:
         if: always()
         run: |
           BRT_NOW="$(TZ='America/Sao_Paulo' date '+%Y-%m-%d %H:%M:%S BRT')"
-          SUMMARY="$(python3 -c 'import json; from pathlib import Path; p=Path("community_sp_deltas_br.json"); d=json.loads(p.read_text(encoding="utf-8-sig")) if p.is_file() else {}; m=d.get("by_profile_id") or {}; ch=sum(1 for v in m.values() if isinstance(v, list) and len(v)>=3 and v[2]!=0); tot=d.get("total_tracked", 0); bdate=d.get("baseline_date_brt", "N/D"); print(f"{tot}|{ch}|{bdate}")' 2>/dev/null || echo '0|0|N/D')"
+          SUMMARY="$(python3 -c 'import json; from pathlib import Path; p=Path("community_sp_deltas_br.json"); d=json.loads(p.read_text(encoding="utf-8-sig")) if p.is_file() else {}; m=d.get("by_profile_id") or {}; ch=sum(1 for v in m.values() if isinstance(v, list) and len(v)>=3 and v[2]!=0); tot=d.get("total_tracked", 0); act=d.get("active_tracked", 0); inact=d.get("inactive_tracked", 0); ac=d.get("anti_carry_adjusted_count", 0); tel=d.get("telemetry_covered_count", 0); bdate=d.get("baseline_date_brt", "N/D"); print(f"{tot} ({act} ativos / {inact} inativos) | AC: {ac} | Tel: {tel} | Δ!=0: {ch} | base {bdate}")' 2>/dev/null || echo 'N/D')"
           if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
             {
-              echo "### 📈 CoH3 Brasil — Deltas Diários da Comunidade BR"
+              echo "### 📈 CoH3 Brasil — Deltas Diários & Anti-Carry v4 (Comunidade BR)"
               echo "- **Horário (BRT):** ${BRT_NOW}"
-              echo "- **Monitorados | com variação | base BRT:** \`${SUMMARY}\`"
+              echo "- **Resumo:** \`${SUMMARY}\`"
               echo "- **Agendamento:** 1x/dia após \`00:31 BRT\` (+ backup idempotente \`03:11 BRT\`)"
             } >> "${GITHUB_STEP_SUMMARY}"
           fi
