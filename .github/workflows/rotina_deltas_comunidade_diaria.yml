@@ -1,0 +1,115 @@
+name: CoH3 Brasil — Rotina Diária de Deltas da Comunidade BR
+
+on:
+  schedule:
+    # 1x/dia após o Ranking Unificado (00:02 BRT = 03:02 UTC):
+    # Principal ~00:31 BRT (03:31 UTC), backup idempotente ~03:11 BRT (06:11 UTC)
+    - cron: "31 3 * * *"
+    - cron: "11 6 * * *"
+  push:
+    branches:
+      - main
+    paths:
+      - "community_deltas.py"
+      - "tests/test_community_deltas.py"
+      - ".github/workflows/rotina_deltas_comunidade_diaria.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: coh3-br-ranking-state
+  cancel-in-progress: false
+
+jobs:
+  sync-community-deltas:
+    if: github.repository == 'nigosky/coh3-br-ranking' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout seguro na branch ativa (SHA imutavel)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 1
+
+      - name: Validar sintaxe e testes de deltas comunitarios
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          python3 -m py_compile community_deltas.py tests/test_community_deltas.py
+          python3 -W error::ResourceWarning -m unittest tests/test_community_deltas.py -v
+
+      - name: Sincronizar Skill Points e deltas diarios da comunidade BR
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          # Backup agendado no mesmo dia BRT sai cedo se ja foi atualizado hoje
+          if [ "${EVENT_NAME}" = "schedule" ] && [ -f community_sp_deltas_br.json ]; then
+            ALREADY_DONE="$(python3 -c 'import json; from datetime import datetime, timedelta, timezone; from pathlib import Path; d=json.loads(Path("community_sp_deltas_br.json").read_text(encoding="utf-8-sig")); today=datetime.now(timezone(timedelta(hours=-3))).strftime("%Y-%m-%d"); print("true" if d.get("date_brt") == today else "false")')"
+            if [ "${ALREADY_DONE}" = "true" ]; then
+              echo "Deltas comunitarios ja atualizados hoje (BRT); encerrando backup idempotente."
+              exit 0
+            fi
+          fi
+
+          python3 community_deltas.py
+          python3 -m json.tool community_sp_deltas_br.json >/dev/null
+
+      - name: Auditoria anti-vazamento e persistencia automatica
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          SECRET_PATTERN='(((ptb|canary)\.)?discord(app)?\.com/api/(v[0-9]+/)?webhooks/[0-9]+|DISCORD_(RANKING_|DAILY_RECAP_|BATTLEGROUPS_)?WEBHOOK_URL=https://|STEAM_(WEB_)?API_KEY=[A-Za-z0-9]{16,}|[?&]key=[A-Za-z0-9]{16,64}|gh[posur]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (RSA|EC|OPENSSH|PRIVATE) KEY)'
+
+          if grep -RInE "${SECRET_PATTERN}" community_deltas.py community_sp_deltas_br.json 2>/dev/null; then
+            echo "::error::Bloqueio de seguranca: padrao de credencial detectado!"
+            exit 1
+          fi
+
+          if [ -f community_sp_deltas_br.json ] && [ ! -L community_sp_deltas_br.json ]; then
+            git add -- community_sp_deltas_br.json
+          fi
+
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteracao de deltas comunitarios neste ciclo."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore(deltas): atualizar Skill Points e deltas da comunidade BR [skip ci]"
+            PUSHED=0
+            for attempt in 1 2 3; do
+              if git push origin "HEAD:${TARGET_BRANCH}"; then
+                echo "community_sp_deltas_br.json salvo em ${TARGET_BRANCH}."
+                PUSHED=1
+                break
+              fi
+              git pull --rebase origin "${TARGET_BRANCH}" || true
+              sleep 2
+            done
+            if [ "${PUSHED}" -ne 1 ]; then
+              echo "::error::Falha ao enviar community_sp_deltas_br.json apos 3 tentativas."
+              exit 1
+            fi
+          fi
+
+      - name: Resumo da Execucao
+        if: always()
+        run: |
+          BRT_NOW="$(TZ='America/Sao_Paulo' date '+%Y-%m-%d %H:%M:%S BRT')"
+          SUMMARY="$(python3 -c 'import json; from pathlib import Path; p=Path("community_sp_deltas_br.json"); d=json.loads(p.read_text(encoding="utf-8-sig")) if p.is_file() else {}; m=d.get("by_profile_id") or {}; ch=sum(1 for v in m.values() if isinstance(v, list) and len(v)>=3 and v[2]!=0); tot=d.get("total_tracked", 0); bdate=d.get("baseline_date_brt", "N/D"); print(f"{tot}|{ch}|{bdate}")' 2>/dev/null || echo '0|0|N/D')"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo "### 📈 CoH3 Brasil — Deltas Diários da Comunidade BR"
+              echo "- **Horário (BRT):** ${BRT_NOW}"
+              echo "- **Monitorados | com variação | base BRT:** \`${SUMMARY}\`"
+              echo "- **Agendamento:** 1x/dia após \`00:31 BRT\` (+ backup idempotente \`03:11 BRT\`)"
+            } >> "${GITHUB_STEP_SUMMARY}"
+          fi
