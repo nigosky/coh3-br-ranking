@@ -32,6 +32,7 @@ from arranged_teams import (
     sync_recent_brazilian_2v2_matches_from_relic,
 )
 from avatar_cache import RankingCacheDB
+from comebacks import _fetch_remote_br_community
 from battlegroup_champions import (
     DEFAULT_BG_CACHE_TTL_DAYS,
     DEFAULT_BG_LOOKBACK_DAYS,
@@ -364,6 +365,34 @@ def run_ranking_sync(
                     redact_secrets(exc),
                 )
 
+            community_extra_br_pids: set[int] = set()
+            try:
+                comm_doc_2v2 = _fetch_remote_br_community()
+                if isinstance(comm_doc_2v2, dict):
+                    cutoff_comm = int(time.time()) - max(int(inactive_days) + 30, 60) * 86400
+                    for bname in ("players", "dormant_players"):
+                        bucket = comm_doc_2v2.get(bname)
+                        entries = (
+                            bucket.values()
+                            if isinstance(bucket, dict)
+                            else (bucket if isinstance(bucket, list) else [])
+                        )
+                        for rec in entries:
+                            if not isinstance(rec, dict):
+                                continue
+                            pid_c = int(rec.get("profile_id") or 0)
+                            lmd_c = int(rec.get("last_match_date") or 0)
+                            if (
+                                pid_c > 0
+                                and pid_c not in KNOWN_SMURF_PIDS
+                                and not rec.get("is_smurf")
+                                and not str(rec.get("smurf_of") or "").strip()
+                                and lmd_c >= cutoff_comm
+                            ):
+                                community_extra_br_pids.add(pid_c)
+            except Exception as exc:
+                logger.warning("Falha opcional ao ler br_community.json para 2v2: %s", redact_secrets(exc))
+
             relic_live_ok = False
             try:
                 sync_recent_brazilian_2v2_matches_from_relic(
@@ -371,6 +400,7 @@ def run_ranking_sync(
                     db=db,
                     custom_players=custom_players,
                     inactive_days=inactive_days,
+                    extra_br_pids=community_extra_br_pids,
                 )
                 relic_live_ok = True
             except Exception as exc:
@@ -384,12 +414,14 @@ def run_ranking_sync(
                 raise RuntimeError("Nenhuma fonte de partidas 2v2 BR disponível e cache local vazio.")
 
             raw_arranged = build_side_teams_from_matches(br_match_rows)
+            # Exporta TODAS as duplas 2v2 BR ativas (sem corte Top 32 no JSON do site);
+            # o painel PNG no Discord continua exibindo Top 32 via max_arranged_teams.
             arranged_teams = compute_unified_2v2_arranged_teams(
                 raw_teams=raw_arranged,
                 custom_players=custom_players,
                 inactive_days=inactive_days,
                 min_total_games=min_arranged_games,
-                max_teams=max_arranged_teams,
+                max_teams=0,
             )
             export_arranged_teams_files(
                 arranged_teams,
@@ -397,13 +429,13 @@ def run_ranking_sync(
                 csv_path=data_dir / "times_arranjados_2v2_br.csv",
                 inactive_days=inactive_days,
                 min_total_games=min_arranged_games,
-                max_teams=max_arranged_teams,
+                max_teams=0,
             )
             vet_teams_cnt = sum(1 for t in arranged_teams if t.get("has_veterano"))
             logger.info(
-                "Times Arranjados 2v2 BR (Top %d ativos ≤%dd, histórico completo + Relic Live, mín. %d jogos): %d duplas (%d c/ Veteranos).",
-                max_arranged_teams,
+                "Times Arranjados 2v2 BR (todas as ativas ≤%dd, histórico completo + Relic Live +%d BRs, mín. %d jogos): %d duplas (%d c/ Veteranos).",
                 inactive_days,
+                len(community_extra_br_pids),
                 min_arranged_games,
                 len(arranged_teams),
                 vet_teams_cnt,
@@ -499,6 +531,8 @@ def run_ranking_sync(
             only_custom=True,
             min_games=min_games,
             carry_context=carry_context,
+            now_ts=int(time.time()),
+            inactive_days=inactive_days,
         )
         exported = export_unified_skill_ranking(
             unified_ranking,

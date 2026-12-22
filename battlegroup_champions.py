@@ -80,7 +80,7 @@ DEFAULT_BG_CACHE_TTL_DAYS = 7
 DEFAULT_BG_LOOKBACK_DAYS = 45
 MIN_CANDIDATE_COMMUNITY_ELO = 1250
 MIN_QUALIFIED_RAW_ELO = 1250
-MIN_QUALIFIED_VETERANO_ELO = 1100
+MIN_QUALIFIED_VETERANO_ELO = MIN_QUALIFIED_RAW_ELO  # Sem privilégio para Veteranos (mesma régua para todo BR)
 MIN_BG_SELECTIONS = 5
 MIN_BG_WINS = 3
 MIN_MATCH_DURATION_SEC = 300.0  # ignora quedas/remakes < 5 min
@@ -615,7 +615,7 @@ def build_br_bg_candidate_pool(
 
         glob_raw = max((q["rating"] for q in queues.values() if q["games"] >= 8), default=0)
         glob_adj = max(fac_adj.values(), default=0.0)
-        min_req = MIN_QUALIFIED_VETERANO_ELO if pinfo["is_veterano"] else MIN_QUALIFIED_RAW_ELO
+        min_req = MIN_QUALIFIED_RAW_ELO
         if glob_raw < min_req:
             continue
 

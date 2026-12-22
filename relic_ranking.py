@@ -476,6 +476,8 @@ def compute_unified_skill_ranking(
     base_elo: float = UNIFIED_BASE_ELO,
     bonus_rate: float = UNIFIED_SECONDARY_BONUS_RATE,
     carry_context: dict[int, dict[str, Any]] | None = None,
+    now_ts: int | None = None,
+    inactive_days: int | None = None,
 ) -> list[dict[str, Any]]:
     """Calcula o Ranking Unificado BR em Skill Points combinando todos os modos (1v1, 2v2, 3v3, 4v4).
 
@@ -524,7 +526,18 @@ def compute_unified_skill_ranking(
             isinstance(st, dict) and int(round(st.get("elo", 0))) > 0
             for st in active_modes.values()
         )
-        is_fully_inactive = not has_any_active_queue
+        pre_last_match_ts = int(p.get("last_match_date", 0) or 0)
+        for st in all_slots.values():
+            lmd_cand = int(st.get("lastmatchdate", 0) or 0)
+            if lmd_cand > pre_last_match_ts:
+                pre_last_match_ts = lmd_cand
+        if now_ts is not None and inactive_days is not None and int(inactive_days) > 0:
+            cutoff_ts = int(now_ts) - int(inactive_days) * 86400
+            is_fully_inactive = (not has_any_active_queue) or (
+                pre_last_match_ts <= 0 or pre_last_match_ts < cutoff_ts
+            )
+        else:
+            is_fully_inactive = not has_any_active_queue
 
         mode_max_elos: dict[str, int] = {}
         mode_best_factions: dict[str, str] = {}

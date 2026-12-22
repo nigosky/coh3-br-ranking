@@ -1,0 +1,87 @@
+name: CoH3 Brasil — Backfill Histórico 3v3, 4v4 e Corrida 1v1
+
+on:
+  schedule:
+    # Continua automaticamente 1x/dia (~01:23 BRT) até floor_reached=true; depois encerra em 1s
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+    inputs:
+      scan_seconds:
+        description: "Orçamento em segundos por rodada (padrão 900s = 15 min)"
+        required: false
+        default: "900"
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: coh3-br-ranking-state
+  cancel-in-progress: false
+
+jobs:
+  backfill-modes:
+    if: github.repository == 'nigosky/coh3-br-ranking' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout seguro na branch ativa (SHA imutavel)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 1
+
+      - name: Checar se backfill ja esta concluido
+        id: check
+        run: |
+          set -euo pipefail
+          DONE="$(python3 -c 'import json,pathlib; p=pathlib.Path("modes_backfill_state.json"); d=json.loads(p.read_text("utf-8")) if p.is_file() else {}; print("true" if (d.get("floor_reached") and d.get("promoted")) else "false")')"
+          echo "done=${DONE}" >> "${GITHUB_OUTPUT}"
+          if [ "${DONE}" = "true" ]; then
+            echo "Backfill historico 3v3/4v4 ja concluido e promovido; nada a fazer."
+          fi
+
+      - name: Executar rodada resumivel do backfill historico
+        if: steps.check.outputs.done != 'true'
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          SCAN_SECS: ${{ inputs.scan_seconds || '900' }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile daily_modes_sync.py tests/test_daily_modes_sync.py
+          python3 -W error::ResourceWarning -m unittest tests/test_daily_modes_sync.py -v
+          python3 daily_modes_sync.py --backfill --backfill-seconds "${SCAN_SECS}"
+
+      - name: Auditoria anti-vazamento e persistencia de estado
+        if: steps.check.outputs.done != 'true'
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          SECRET_PATTERN='(((ptb|canary)\.)?discord(app)?\.com/api/(v[0-9]+/)?webhooks/[0-9]+|DISCORD_(RANKING_|DAILY_RECAP_|BATTLEGROUPS_)?WEBHOOK_URL=https://|STEAM_(WEB_)?API_KEY=[A-Za-z0-9]{16,}|[?&]key=[A-Za-z0-9]{16,64}|gh[posur]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (RSA|EC|OPENSSH|PRIVATE) KEY)'
+          for f in modes_backfill_state.json daily_modes_state.json times_arranjados_3v3_br.json times_arranjados_4v4_br.json corrida_anual_br_2027.json; do
+            if [ -f "$f" ] && [ ! -L "$f" ]; then
+              if grep -aEq "${SECRET_PATTERN}" "$f"; then
+                echo "::error::Bloqueio de seguranca: credencial detectada em $f!"
+                exit 1
+              fi
+              git add -- "$f"
+            fi
+          done
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteracao de backfill nesta rodada."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore(backfill): progresso historico 3v3/4v4/Corrida 1v1 [skip ci]"
+            for attempt in 1 2 3; do
+              if git push origin "HEAD:${TARGET_BRANCH}"; then
+                exit 0
+              fi
+              git pull --rebase origin "${TARGET_BRANCH}" || true
+              sleep 2
+            done
+            exit 1
+          fi

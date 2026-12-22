@@ -248,7 +248,7 @@ class TestArrangedTeamsEloAndRules(unittest.TestCase):
         self.assertEqual(unified[1]["sides"], ["axis", "allies"])
         self.assertEqual(unified[1]["allies_elo"], 1100)
         self.assertEqual(unified[1]["total"], 15)
-        self.assertEqual(unified[1]["players"][0]["alias"], "Lem22")
+        self.assertEqual([p["alias"] for p in unified[1]["players"]], ["=SUM(A1)", "Lem22"])
         self.assertEqual(unified[1]["veteranos_count"], 1)
 
         with tempfile.TemporaryDirectory() as td:

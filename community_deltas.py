@@ -289,13 +289,35 @@ def _normalize_relic_player(pid: int, raw: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _compact_queue_map(raw_modes: Any) -> dict[str, dict[str, Any]]:
+    if not isinstance(raw_modes, dict):
+        return {}
+    out: dict[str, dict[str, Any]] = {}
+    for key, st in raw_modes.items():
+        if not isinstance(st, dict):
+            continue
+        slim: dict[str, Any] = {
+            "mode": str(st.get("mode") or ""),
+            "faction": str(st.get("faction") or ""),
+            "elo": int(round(float(st.get("elo") or 0))),
+            "wins": int(st.get("wins") or 0),
+            "losses": int(st.get("losses") or 0),
+            "lastmatchdate": int(st.get("lastmatchdate") or 0),
+        }
+        rank_val = int(st.get("rank") or 0)
+        if rank_val > 0:
+            slim["rank"] = rank_val
+        out[str(key)] = slim
+    return out
+
+
 def build_radar_relic_stats_export(
     players_by_pid: dict[int, dict[str, Any]],
     calibrated_pids: list[int],
     *,
     now_ts: int,
 ) -> dict[str, Any]:
-    """Exporta snapshot diário compacto compatível com `radar_relic_stats.json` (vitórias, derrotas e melhor facção ao vivo)."""
+    """Exporta snapshot diário enxuto compatível com `radar_relic_stats.json` (sem regionrank/streak/rank<=0)."""
     out_players: dict[str, dict[str, Any]] = {}
     for pid in sorted(calibrated_pids):
         rec = players_by_pid.get(int(pid))
@@ -311,12 +333,12 @@ def build_radar_relic_stats_export(
             "total_wins": int(rec.get("total_wins") or 0),
             "total_losses": int(rec.get("total_losses") or 0),
             "last_match_date": int(rec.get("last_match_date") or 0),
-            "modes": rec.get("modes") if isinstance(rec.get("modes"), dict) else {},
-            "inactive_modes": rec.get("inactive_modes") if isinstance(rec.get("inactive_modes"), dict) else {},
+            "modes": _compact_queue_map(rec.get("modes")),
+            "inactive_modes": _compact_queue_map(rec.get("inactive_modes")),
         }
     return {
         "updated_at": int(now_ts),
-        "source": "relic_api_live_community_deltas",
+        "source": "relic_api_live_community_deltas_slim",
         "count": len(out_players),
         "players": out_players,
     }

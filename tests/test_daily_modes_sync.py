@@ -8,10 +8,12 @@ from daily_modes_sync import (
     _apply_team_daily_deltas,
     _apply_team_match,
     _build_corrida_export,
+    _promote_backfill_if_complete,
     _race_season_phase,
     build_arranged_teams_export,
     compute_corrida_1v1_snapshot,
     extract_daily_modes_from_matches,
+    update_history_30d,
 )
 
 
@@ -206,6 +208,30 @@ class TestDailyModesSync(unittest.TestCase):
             now_ts=next_day_ts,
         )
         self.assertEqual(snap["1"][2], 2)
+
+    def test_update_history_30d_rolling_and_backfill_promotion(self) -> None:
+        base_ts = 1_797_800_000  # 2026-12-20 BRT
+        h = None
+        for i in range(35):
+            h = update_history_30d(
+                h,
+                sp_by_pid={1: 1500.0 + i},
+                race_snapshot={"1": [300.0 + i * 2, 1, 10 + i, 6, 4]},
+                now_ts=base_ts + i * 86400,
+                max_days=30,
+            )
+        assert h is not None
+        self.assertEqual(len(h["dates"]), 30)
+        self.assertEqual(len(h["sp"]["1"]), 30)
+        self.assertEqual(h["sp"]["1"][-1], [29, 1534])
+        self.assertEqual(h["race"]["1"][-1], [29, 368])
+
+        bf = {"floor_reached": True, "promoted": False, "max_day_ts": 1_800_000_000, "teams_3v3": {"1_2_3": {"total": 20}}, "teams_4v4": {}}
+        ds: dict = {"teams_3v3": {}, "teams_4v4": {}}
+        self.assertTrue(_promote_backfill_if_complete(bf, ds))
+        self.assertTrue(ds["exact_history"])
+        self.assertEqual(ds["teams_3v3"]["1_2_3"]["total"], 20)
+        self.assertFalse(_promote_backfill_if_complete(bf, ds))
 
 
 if __name__ == "__main__":

@@ -50,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 daily_modes_sync.py
-          for f in times_arranjados_3v3_br.json times_arranjados_4v4_br.json corrida_anual_br_2027.json daily_modes_state.json; do
+          for f in times_arranjados_3v3_br.json times_arranjados_4v4_br.json corrida_anual_br_2027.json history_30d_br.json daily_modes_state.json; do
             python3 -m json.tool "$f" >/dev/null
           done
 
@@ -61,12 +61,12 @@ jobs:
           set -euo pipefail
           SECRET_PATTERN='(((ptb|canary)\.)?discord(app)?\.com/api/(v[0-9]+/)?webhooks/[0-9]+|DISCORD_(RANKING_|DAILY_RECAP_|BATTLEGROUPS_)?WEBHOOK_URL=https://|STEAM_(WEB_)?API_KEY=[A-Za-z0-9]{16,}|[?&]key=[A-Za-z0-9]{16,64}|gh[posur]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (RSA|EC|OPENSSH|PRIVATE) KEY)'
 
-          if grep -RInE "${SECRET_PATTERN}" daily_modes_sync.py times_arranjados_3v3_br.json times_arranjados_4v4_br.json corrida_anual_br_2027.json daily_modes_state.json 2>/dev/null; then
+          if grep -RInE "${SECRET_PATTERN}" daily_modes_sync.py times_arranjados_3v3_br.json times_arranjados_4v4_br.json corrida_anual_br_2027.json history_30d_br.json daily_modes_state.json 2>/dev/null; then
             echo "::error::Bloqueio de seguranca: padrao de credencial detectado!"
             exit 1
           fi
 
-          for f in times_arranjados_3v3_br.json times_arranjados_4v4_br.json corrida_anual_br_2027.json daily_modes_state.json; do
+          for f in times_arranjados_3v3_br.json times_arranjados_4v4_br.json corrida_anual_br_2027.json history_30d_br.json daily_modes_state.json; do
             if [ -f "$f" ] && [ ! -L "$f" ]; then
               git add -- "$f"
             fi

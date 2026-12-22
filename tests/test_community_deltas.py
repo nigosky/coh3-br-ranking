@@ -79,8 +79,8 @@ class TestCommunityDeltas(unittest.TestCase):
                     "total_wins": 12,
                     "total_losses": 8,
                     "last_match_date": 1_800_000_000,
-                    "modes": {"1v1_american": {"mode": "1v1", "faction": "american", "elo": 1400, "wins": 12, "losses": 8}},
-                    "inactive_modes": {},
+                    "modes": {"1v1_american": {"mode": "1v1", "faction": "american", "elo": 1400, "wins": 12, "losses": 8, "rank": 250, "regionrank": 10, "streak": 3}},
+                    "inactive_modes": {"2v2_german": {"mode": "2v2", "faction": "german", "elo": 1200, "wins": 5, "losses": 5, "rank": -1, "regionrank": -1, "streak": -2}},
                 }
             },
             [100],
@@ -89,6 +89,14 @@ class TestCommunityDeltas(unittest.TestCase):
         self.assertEqual(exp["count"], 1)
         self.assertEqual(exp["players"]["100"]["total_wins"], 12)
         self.assertEqual(exp["players"]["100"]["alias"], "TestBR")
+        q_act = exp["players"]["100"]["modes"]["1v1_american"]
+        q_inact = exp["players"]["100"]["inactive_modes"]["2v2_german"]
+        self.assertEqual(q_act["rank"], 250)
+        self.assertNotIn("regionrank", q_act)
+        self.assertNotIn("streak", q_act)
+        self.assertNotIn("rank", q_inact)
+        self.assertNotIn("regionrank", q_inact)
+        self.assertNotIn("streak", q_inact)
 
     def test_build_community_deltas_payload_v4_rotation_and_migration_guard(self) -> None:
         day1_ts = 1_797_827_600  # 2026-12-21 BRT

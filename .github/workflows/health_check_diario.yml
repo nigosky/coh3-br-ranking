@@ -1,0 +1,33 @@
+name: CoH3 Brasil — Health-Check Diário
+
+on:
+  schedule:
+    # Diário às 09:33 BRT (12:33 UTC), após todos os workflows da madrugada + Boletim 08:03 BRT
+    - cron: "33 12 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health-check:
+    if: github.repository == 'nigosky/coh3-br-ranking' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout seguro (SHA imutavel)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Executar testes e verificacao dos endpoints
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          DISCORD_RANKING_WEBHOOK_URL: ${{ secrets.DISCORD_RANKING_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+          python3 -m py_compile health_check.py tests/test_health_check.py
+          python3 -W error::ResourceWarning -m unittest tests/test_health_check.py -v
+          python3 health_check.py

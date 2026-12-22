@@ -9,6 +9,8 @@ Lê cada dump diário pendente UMA única vez (baixo uso de memória/rede) e atu
 
 from __future__ import annotations
 
+import argparse
+import concurrent.futures
 import json
 import logging
 import math
@@ -53,6 +55,12 @@ TEAMS_3V3_FILENAME = "times_arranjados_3v3_br.json"
 TEAMS_4V4_FILENAME = "times_arranjados_4v4_br.json"
 CORRIDA_FILENAME = "corrida_anual_br_2027.json"
 STATE_FILENAME = "daily_modes_state.json"
+HISTORY_30D_FILENAME = "history_30d_br.json"
+BACKFILL_STATE_FILENAME = "modes_backfill_state.json"
+HISTORY_MAX_DAYS = 30
+BACKFILL_MAX_DAYS = 1460
+BACKFILL_MAX_WORKERS = 4
+MAX_CONSECUTIVE_BACKFILL_404 = 14
 
 AUTOMATCH_1V1_TYPES: frozenset[int] = frozenset({1, 20})
 AUTOMATCH_3V3_TYPES: frozenset[int] = frozenset({3, 22})
@@ -1028,6 +1036,291 @@ def _build_corrida_export(
     return out
 
 
+def update_history_30d(
+    existing_doc: dict[str, Any] | None,
+    *,
+    sp_by_pid: dict[int, float],
+    race_snapshot: dict[str, list[float | int]],
+    now_ts: int,
+    max_days: int = HISTORY_MAX_DAYS,
+) -> dict[str, Any]:
+    """Mantém série compacta esparsa dos últimos 30 dias BRT para sparklines no Perfil BR."""
+    today_brt = _brt_date_str(int(now_ts))
+    raw_dates = (existing_doc or {}).get("dates") or []
+    old_dates: list[str] = [str(d) for d in raw_dates if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(d))]
+
+    def _unpack(bucket_raw: Any) -> dict[str, dict[str, float]]:
+        out: dict[str, dict[str, float]] = {}
+        if not isinstance(bucket_raw, dict):
+            return out
+        for pid_s, pts in bucket_raw.items():
+            if not str(pid_s).isdigit() or not isinstance(pts, list):
+                continue
+            by_date: dict[str, float] = {}
+            for pair in pts:
+                if not isinstance(pair, list) or len(pair) < 2:
+                    continue
+                try:
+                    didx = int(pair[0])
+                    val = float(pair[1])
+                except (TypeError, ValueError):
+                    continue
+                if 0 <= didx < len(old_dates):
+                    by_date[old_dates[didx]] = round(val, 1)
+            if by_date:
+                out[str(pid_s)] = by_date
+        return out
+
+    sp_map = _unpack((existing_doc or {}).get("sp"))
+    race_map = _unpack((existing_doc or {}).get("race"))
+
+    for pid, sp_val in sp_by_pid.items():
+        if pid > 0 and 0 < float(sp_val) <= 6000:
+            sp_map.setdefault(str(pid), {})[today_brt] = round(float(sp_val), 1)
+    for pid_s, tup in race_snapshot.items():
+        if str(pid_s).isdigit() and isinstance(tup, list) and tup:
+            race_map.setdefault(str(pid_s), {})[today_brt] = round(float(tup[0]), 1)
+
+    all_dates = sorted(set(old_dates) | {today_brt})[-max(1, int(max_days)):]
+    date_to_idx = {d: i for i, d in enumerate(all_dates)}
+    valid_dates = set(all_dates)
+
+    def _pack(src: dict[str, dict[str, float]]) -> dict[str, list[list[int | float]]]:
+        packed: dict[str, list[list[int | float]]] = {}
+        for pid_s in sorted(src.keys(), key=lambda x: int(x)):
+            pts: list[list[int | float]] = []
+            for d in all_dates:
+                if d in src[pid_s] and d in valid_dates:
+                    v = src[pid_s][d]
+                    pts.append([date_to_idx[d], int(v) if float(v).is_integer() else round(v, 1)])
+            if pts:
+                packed[pid_s] = pts
+        return packed
+
+    return {
+        "updated_at": int(now_ts),
+        "dates": all_dates,
+        "sp": _pack(sp_map),
+        "race": _pack(race_map),
+    }
+
+
+def _promote_backfill_if_complete(
+    bf_state: dict[str, Any],
+    daily_state: dict[str, Any],
+) -> bool:
+    """Se o backfill atingiu o início do Open Data, promove os times exatos para o estado diário."""
+    if not bf_state.get("floor_reached") or bf_state.get("promoted"):
+        return False
+    daily_state["teams_3v3"] = bf_state.get("teams_3v3") or {}
+    daily_state["teams_4v4"] = bf_state.get("teams_4v4") or {}
+    daily_state["seed_3v3_ts"] = int(bf_state.get("max_day_ts") or daily_state.get("seed_3v3_ts") or 0)
+    daily_state["seed_4v4_ts"] = int(bf_state.get("max_day_ts") or daily_state.get("seed_4v4_ts") or 0)
+    daily_state["exact_history"] = True
+    bf_state["promoted"] = True
+    return True
+
+
+def backfill_3v3_4v4_history(
+    base_dir: Path,
+    *,
+    now_ts: int | None = None,
+    max_scan_seconds: float = 900.0,
+    workers: int = BACKFILL_MAX_WORKERS,
+) -> dict[str, Any]:
+    """Reconstrói em lotes o histórico completo (3v3, 4v4 e Corrida 1v1 >= 01/07/2026) via Open Data."""
+    ref_ts = int(now_ts if now_ts is not None else time.time())
+    bf_path = base_dir / BACKFILL_STATE_FILENAME
+    state_path = base_dir / STATE_FILENAME
+    p3_path = base_dir / TEAMS_3V3_FILENAME
+    p4_path = base_dir / TEAMS_4V4_FILENAME
+    corr_path = base_dir / CORRIDA_FILENAME
+
+    bf_state = _load_json_safe(bf_path) or {
+        "schema_version": 1,
+        "floor_reached": False,
+        "promoted": False,
+        "max_day_ts": 0,
+        "consecutive_404": 0,
+        "processed_days": [],
+        "teams_3v3": {},
+        "teams_4v4": {},
+        "race_1v1": [],
+    }
+    if bf_state.get("floor_reached") and bf_state.get("promoted"):
+        logger.info("Backfill histórico 3v3/4v4 já concluído e promovido.")
+        return {"floor_reached": True, "promoted": True, "synced_days": 0}
+
+    comm_doc = _fetch_remote_br_community()
+    confirmed_foreign = _fetch_remote_suspected_foreign()
+    br_meta, _, smurf_pids = _build_br_catalog(base_dir, comm_doc, confirmed_foreign)
+    processed_days: set[int] = {int(d) for d in (bf_state.get("processed_days") or [])}
+    today_mid = _utc_midnight(ref_ts)
+
+    pending_days: list[tuple[int, int]] = []
+    for offset in range(1, BACKFILL_MAX_DAYS + 1):
+        day_ts = today_mid - offset * 86400
+        if day_ts not in processed_days:
+            pending_days.append((offset, day_ts))
+
+    client = Coh3StatsOpenDataClient(min_interval_sec=0.05, timeout_sec=35.0)
+    t0 = time.monotonic()
+    synced = 0
+    consec_404 = int(bf_state.get("consecutive_404") or 0)
+    floor_reached = bool(bf_state.get("floor_reached"))
+    max_day_ts = int(bf_state.get("max_day_ts") or 0)
+    race_by_mid: dict[int, dict[str, Any]] = {
+        int(m["match_id"]): m for m in (bf_state.get("race_1v1") or []) if isinstance(m, dict) and m.get("match_id")
+    }
+
+    def _fetch_and_extract(day_ts: int) -> tuple[int, bool, list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+        matches = client.fetch_day_matches(day_ts, retries=2)
+        if matches is None:
+            return day_ts, False, [], [], []
+        ev3, ev4, r1 = extract_daily_modes_from_matches(
+            matches,
+            br_meta=br_meta,
+            smurf_pids=smurf_pids,
+            confirmed_foreign_pids=confirmed_foreign,
+            min_team_ts_3v3=0,
+            min_team_ts_4v4=0,
+        )
+        r1_pre = [m for m in r1 if int(m.get("completed_at") or 0) >= PRESEASON_START_UTC_SECONDS]
+        return day_ts, True, ev3, ev4, r1_pre
+
+    batch_size = max(1, int(workers)) * 4
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, int(workers))) as pool:
+        for i in range(0, len(pending_days), batch_size):
+            if i > 0 and (time.monotonic() - t0) >= max_scan_seconds:
+                logger.info("Orçamento %.0fs atingido no backfill (%d dia(s) nesta execução).", max_scan_seconds, synced)
+                break
+            batch = pending_days[i : i + batch_size]
+            futs = {pool.submit(_fetch_and_extract, day_ts): (offset, day_ts) for offset, day_ts in batch}
+            results_map: dict[int, tuple[int, bool, list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]] = {}
+            for fut in concurrent.futures.as_completed(futs):
+                offset, day_ts = futs[fut]
+                try:
+                    results_map[offset] = fut.result()
+                except Exception as exc:
+                    logger.warning("Backfill erro dia %d: %s", day_ts, redact_secrets(exc))
+            for offset, day_ts in batch:
+                res = results_map.get(offset)
+                if res is None:
+                    continue
+                _, ok, ev3, ev4, r1_pre = res
+                if ok:
+                    consec_404 = 0
+                    if day_ts + 86400 > max_day_ts:
+                        max_day_ts = day_ts + 86400
+                    for ev in ev3:
+                        _apply_team_match(
+                            bf_state["teams_3v3"],
+                            pair_key=ev["pair_key"],
+                            side=ev["side"],
+                            members=ev["members"],
+                            won=ev["won"],
+                            avg_member_elo=ev["avg_member_elo"],
+                            completion_ts=ev["completion_ts"],
+                        )
+                    for ev in ev4:
+                        _apply_team_match(
+                            bf_state["teams_4v4"],
+                            pair_key=ev["pair_key"],
+                            side=ev["side"],
+                            members=ev["members"],
+                            won=ev["won"],
+                            avg_member_elo=ev["avg_member_elo"],
+                            completion_ts=ev["completion_ts"],
+                        )
+                    for m in r1_pre:
+                        race_by_mid[int(m["match_id"])] = m
+                    processed_days.add(day_ts)
+                    synced += 1
+                elif offset > 2:
+                    processed_days.add(day_ts)
+                    if offset > 30:
+                        consec_404 += 1
+                        if consec_404 >= MAX_CONSECUTIVE_BACKFILL_404:
+                            floor_reached = True
+                            logger.info(
+                                "Início do arquivo Open Data atingido em %s (backfill 3v3/4v4 completo!).",
+                                datetime.fromtimestamp(day_ts, tz=timezone.utc).strftime("%Y-%m-%d"),
+                            )
+                            break
+            if floor_reached:
+                break
+
+    bf_state["processed_days"] = sorted(processed_days)
+    bf_state["consecutive_404"] = consec_404
+    bf_state["floor_reached"] = floor_reached
+    bf_state["max_day_ts"] = max_day_ts
+    bf_state["updated_at"] = ref_ts
+    bf_state["race_1v1"] = list(race_by_mid.values())
+
+    promoted = False
+    if floor_reached and not bf_state.get("promoted"):
+        daily_state = _load_json_safe(state_path) or {}
+        promoted = _promote_backfill_if_complete(bf_state, daily_state)
+        if promoted:
+            p3_doc = _load_json_safe(p3_path)
+            p4_doc = _load_json_safe(p4_path)
+            corr_doc = _load_json_safe(corr_path)
+            out_3v3 = build_arranged_teams_export(
+                daily_state["teams_3v3"],
+                mode="3v3",
+                br_meta=br_meta,
+                smurf_pids=smurf_pids,
+                confirmed_foreign_pids=confirmed_foreign,
+                now_ts=ref_ts,
+            )
+            out_3v3["source"] = "coh3stats_open_data_full_history"
+            out_3v3["methodology"] = "full_history_open_data_br_or_minority_foreign_gt10_no_smurfs_active_30d"
+            _apply_team_daily_deltas(out_3v3, p3_doc, ref_ts)
+            out_4v4 = build_arranged_teams_export(
+                daily_state["teams_4v4"],
+                mode="4v4",
+                br_meta=br_meta,
+                smurf_pids=smurf_pids,
+                confirmed_foreign_pids=confirmed_foreign,
+                now_ts=ref_ts,
+            )
+            out_4v4["source"] = "coh3stats_open_data_full_history"
+            out_4v4["methodology"] = "full_history_open_data_br_or_minority_foreign_gt10_no_smurfs_active_30d"
+            _apply_team_daily_deltas(out_4v4, p4_doc, ref_ts)
+            sp_by_pid, active_pids = _load_sp_and_active_maps(base_dir, comm_doc, now_ts=ref_ts)
+            out_corr = _build_corrida_export(
+                corr_doc,
+                bf_state["race_1v1"],
+                scanned_profiles=len(br_meta),
+                now_ts=ref_ts,
+                smurf_pids=smurf_pids,
+                confirmed_foreign_pids=confirmed_foreign,
+                sp_by_pid=sp_by_pid,
+                active_pids=active_pids,
+            )
+            bf_state["race_1v1"] = []  # limpa após promover para enxugar o arquivo de estado
+            atomic_write_text(state_path, json.dumps(daily_state, ensure_ascii=False, separators=(",", ":")) + "\n")
+            atomic_write_text(p3_path, json.dumps(out_3v3, ensure_ascii=False, indent=2) + "\n")
+            atomic_write_text(p4_path, json.dumps(out_4v4, ensure_ascii=False, indent=2) + "\n")
+            atomic_write_text(corr_path, json.dumps(out_corr, ensure_ascii=False, separators=(",", ":")) + "\n")
+            logger.info(
+                "Backfill promovido! 3v3=%d times exatos, 4v4=%d times exatos, Corrida=%d jogos.",
+                out_3v3["total_teams"],
+                out_4v4["total_teams"],
+                out_corr["total_matches"],
+            )
+
+    atomic_write_text(bf_path, json.dumps(bf_state, ensure_ascii=False, separators=(",", ":")) + "\n")
+    logger.info(
+        "Backfill progresso: %d dia(s) nesta rodada (%d total, floor_reached=%s, promoted=%s).",
+        synced,
+        len(processed_days),
+        floor_reached,
+        promoted,
+    )
+    return {"floor_reached": floor_reached, "promoted": promoted, "synced_days": synced}
+
+
 def sync_daily_modes(
     base_dir: Path,
     *,
@@ -1192,25 +1485,48 @@ def sync_daily_modes(
         active_pids=active_pids,
     )
 
+    if state.get("exact_history"):
+        out_3v3["source"] = "coh3stats_open_data_full_history"
+        out_3v3["methodology"] = "full_history_open_data_br_or_minority_foreign_gt10_no_smurfs_active_30d"
+        out_4v4["source"] = "coh3stats_open_data_full_history"
+        out_4v4["methodology"] = "full_history_open_data_br_or_minority_foreign_gt10_no_smurfs_active_30d"
+    hist_path = base_dir / HISTORY_30D_FILENAME
+    hist_doc = _load_json_safe(hist_path)
+    out_history = update_history_30d(
+        hist_doc,
+        sp_by_pid=sp_by_pid,
+        race_snapshot=out_corrida.get("standings_snapshot") or {},
+        now_ts=ref_ts,
+    )
+
     atomic_write_text(state_path, json.dumps(state, ensure_ascii=False, separators=(",", ":")) + "\n")
     atomic_write_text(p3_path, json.dumps(out_3v3, ensure_ascii=False, indent=2) + "\n")
     atomic_write_text(p4_path, json.dumps(out_4v4, ensure_ascii=False, indent=2) + "\n")
     atomic_write_text(corr_path, json.dumps(out_corrida, ensure_ascii=False, separators=(",", ":")) + "\n")
+    atomic_write_text(hist_path, json.dumps(out_history, ensure_ascii=False, separators=(",", ":")) + "\n")
 
     logger.info(
-        "Concluído: 3v3=%d times, 4v4=%d times, Corrida 1v1=%d confrontos (%d dia(s) varrido(s)).",
+        "Concluído: 3v3=%d times, 4v4=%d times, Corrida 1v1=%d confrontos, history_30d=%d dia(s) (%d dia(s) varrido(s)).",
         out_3v3["total_teams"],
         out_4v4["total_teams"],
         out_corrida["total_matches"],
+        len(out_history["dates"]),
         synced_days,
     )
-    return {"3v3": out_3v3, "4v4": out_4v4, "corrida": out_corrida, "synced_days": synced_days}
+    return {"3v3": out_3v3, "4v4": out_4v4, "corrida": out_corrida, "history_30d": out_history, "synced_days": synced_days}
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="CoH3 Brasil — Sync diário e backfill 3v3/4v4/Corrida 1v1/History 30d")
+    parser.add_argument("--backfill", action="store_true", help="Executa backfill histórico completo 3v3/4v4/1v1")
+    parser.add_argument("--backfill-seconds", type=float, default=900.0, help="Orçamento em segundos por rodada de backfill")
+    args = parser.parse_args()
     base_dir = Path(__file__).resolve().parent
     try:
-        sync_daily_modes(base_dir)
+        if args.backfill:
+            backfill_3v3_4v4_history(base_dir, max_scan_seconds=max(30.0, min(1200.0, float(args.backfill_seconds))))
+        else:
+            sync_daily_modes(base_dir)
     except Exception as exc:
         logger.error("Falha na sincronização diária de 3v3/4v4/Corrida BR: %s", redact_secrets(exc))
         return 1

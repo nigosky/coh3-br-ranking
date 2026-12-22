@@ -628,7 +628,8 @@ def sync_recent_brazilian_2v2_matches_from_relic(
     custom_players: list[dict[str, Any]] | None = None,
     inactive_days: int = DEFAULT_INACTIVE_DAYS,
     now_ts: int | None = None,
-    max_live_seconds: float = 60.0,
+    max_live_seconds: float = 90.0,
+    extra_br_pids: set[int] | frozenset[int] | None = None,
 ) -> int:
     """
     Complementa o cache SQLite de partidas 2v2 BR em tempo real via API oficial da Relic.
@@ -647,7 +648,7 @@ def sync_recent_brazilian_2v2_matches_from_relic(
     current_ts = int(now_ts if now_ts is not None else time.time())
     veterano_pids = _extract_veterano_pids(custom_players)
     manual_br_pids = set(_extract_manual_other_br_pids())
-    all_br_pids = veterano_pids | manual_br_pids
+    all_br_pids = veterano_pids | manual_br_pids | {int(p) for p in (extra_br_pids or ()) if int(p) > 0}
 
     recent_since_ts = current_ts - max(int(inactive_days) + 30, 60) * 86400
     db_candidates, player_max_ts = db.get_arranged_live_sync_candidates(
@@ -1130,8 +1131,8 @@ def compute_unified_2v2_arranged_teams(
                 }
             )
 
-        # Ordenar jogadores da dupla: Veteranos primeiro, depois ordem alfabética
-        players_info.sort(key=lambda p: (0 if p["is_veterano"] else 1, p["alias"].casefold(), p["profile_id"]))
+        # Ordenar jogadores da dupla em ordem alfabética (Veterano é filtro/insígnia, sem preferência)
+        players_info.sort(key=lambda p: (p["alias"].casefold(), p["profile_id"]))
 
         vet_count = sum(1 for p in players_info if p["is_veterano"])
         has_veterano = vet_count > 0
