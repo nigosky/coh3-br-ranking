@@ -377,6 +377,16 @@ def _load_veterano_pids_and_records(base_dir: Path) -> tuple[set[int], dict[int,
                 existing = records.get(pid)
                 if existing is not None:
                     existing["mode_max_elos"] = row.get("mode_max_elos") or {}
+                    existing["skill_points"] = float(row.get("skill_points") or 0.0)
+                    existing["max_elo"] = max(
+                        int(existing.get("max_elo") or 0),
+                        int(row.get("max_elo") or 0),
+                    )
+                    existing["total_matches"] = max(
+                        int(existing.get("total_wins") or 0) + int(existing.get("total_losses") or 0),
+                        int(row.get("total") or 0),
+                    )
+                    existing["inactive_fallback"] = bool(row.get("inactive_fallback"))
                     existing["smurf_of"] = str(row.get("smurf_of") or existing.get("smurf_of") or "")
                     existing["is_smurf"] = bool(row.get("is_smurf") or existing.get("is_smurf"))
                     existing["last_match_date"] = max(
@@ -387,6 +397,9 @@ def _load_veterano_pids_and_records(base_dir: Path) -> tuple[set[int], dict[int,
                 else:
                     rec = _normalize_relic_player(pid, row)
                     rec["mode_max_elos"] = row.get("mode_max_elos") or {}
+                    rec["skill_points"] = float(row.get("skill_points") or 0.0)
+                    rec["total_matches"] = int(row.get("total") or 0)
+                    rec["inactive_fallback"] = bool(row.get("inactive_fallback"))
                     rec["is_custom"] = True
                     records[pid] = rec
         except Exception as exc:
@@ -672,6 +685,7 @@ def build_community_deltas_payload(
     team_n_by_pid: dict[int, int] | None = None,
     inactive_pids: set[int] | None = None,
     exclude_pids: set[int] | None = None,
+    all_br_active_ranks: dict[int, int] | None = None,
 ) -> dict[str, Any]:
     """Combina o snapshot anterior com o cálculo atual (com Anti-Carry v4) preservando a base BRT.
 
@@ -701,6 +715,9 @@ def build_community_deltas_payload(
     saved_baseline_ts = 0
     saved_baseline_date = ""
     prev_ac_version = ""
+    prev_rank_baseline_date = ""
+    prev_all_br_ranks: dict[str, int] = {}
+    prev_all_br_ranks_baseline: dict[str, int] = {}
 
     if isinstance(existing_doc, dict):
         prev_date_brt = str(existing_doc.get("date_brt") or "")
@@ -708,6 +725,17 @@ def build_community_deltas_payload(
         saved_baseline_ts = int(existing_doc.get("baseline_updated_at") or 0)
         saved_baseline_date = str(existing_doc.get("baseline_date_brt") or "")
         prev_ac_version = str(existing_doc.get("anti_carry_version") or "")
+        prev_rank_baseline_date = str(existing_doc.get("rank_baseline_date_brt") or "")
+        raw_ranks = existing_doc.get("all_br_rank_by_pid")
+        if isinstance(raw_ranks, dict):
+            for k, val in raw_ranks.items():
+                if str(k).isdigit() and isinstance(val, int) and not isinstance(val, bool) and val > 0:
+                    prev_all_br_ranks[str(k)] = int(val)
+        raw_ranks_base = existing_doc.get("all_br_rank_baseline_by_pid")
+        if isinstance(raw_ranks_base, dict):
+            for k, val in raw_ranks_base.items():
+                if str(k).isdigit() and isinstance(val, int) and not isinstance(val, bool) and val > 0:
+                    prev_all_br_ranks_baseline[str(k)] = int(val)
         raw_map = existing_doc.get("by_profile_id")
         if isinstance(raw_map, dict):
             for k, val in raw_map.items():
@@ -792,11 +820,37 @@ def build_community_deltas_payload(
     inactive_tracked = sum(1 for k in out_map if int(k) in inact_set)
     active_tracked = len(out_map) - inactive_tracked
 
+    curr_all_br_ranks: dict[str, int] = {}
+    if all_br_active_ranks:
+        for pid, rk in sorted(all_br_active_ranks.items()):
+            if pid > 0 and pid not in KNOWN_SMURF_PIDS and int(rk) > 0:
+                curr_all_br_ranks[str(pid)] = int(rk)
+
+    if not curr_all_br_ranks:
+        rank_baseline_date_brt = prev_rank_baseline_date or today_brt
+        all_br_ranks_out = dict(prev_all_br_ranks)
+        all_br_ranks_baseline_out = dict(prev_all_br_ranks_baseline)
+    elif is_migration or not prev_all_br_ranks:
+        rank_baseline_date_brt = today_brt
+        all_br_ranks_out = dict(curr_all_br_ranks)
+        all_br_ranks_baseline_out = dict(curr_all_br_ranks)
+    elif prev_date_brt and prev_date_brt != today_brt:
+        rank_baseline_date_brt = prev_date_brt
+        all_br_ranks_out = dict(curr_all_br_ranks)
+        all_br_ranks_baseline_out = dict(prev_all_br_ranks)
+    else:
+        rank_baseline_date_brt = prev_rank_baseline_date or baseline_date_brt or today_brt
+        all_br_ranks_out = dict(curr_all_br_ranks)
+        all_br_ranks_baseline_out = (
+            dict(prev_all_br_ranks_baseline) if prev_all_br_ranks_baseline else dict(curr_all_br_ranks)
+        )
+
     return {
         "updated_at": int(now_ts),
         "date_brt": today_brt,
         "baseline_updated_at": int(baseline_updated_at),
         "baseline_date_brt": baseline_date_brt,
+        "rank_baseline_date_brt": rank_baseline_date_brt,
         "anti_carry_version": ANTI_CARRY_VERSION,
         "coverage": COVERAGE_TAG,
         "anti_carry_adjusted_count": ac_adjusted_cnt,
@@ -805,6 +859,8 @@ def build_community_deltas_payload(
         "inactive_tracked": inactive_tracked,
         "lookback_days": ACTIVE_LOOKBACK_DAYS,
         "total_tracked": len(out_map),
+        "all_br_rank_by_pid": dict(sorted(all_br_ranks_out.items(), key=lambda kv: int(kv[0]))),
+        "all_br_rank_baseline_by_pid": dict(sorted(all_br_ranks_baseline_out.items(), key=lambda kv: int(kv[0]))),
         "by_profile_id": dict(sorted(out_map.items(), key=lambda kv: int(kv[0]))),
     }
 
@@ -1062,6 +1118,35 @@ def sync_community_deltas(base_dir: Path, *, now_ts: int | None = None) -> dict[
         cc = carry_context.get(pid) or {}
         team_n_by_pid[pid] = int(cc.get("team_n") or 0)
 
+    # Monta ranking geral Todos BR (ativos <=30d, Veteranos + comunidade, ZERO smurfs)
+    all_br_candidates: list[tuple[float, int, int, str, int]] = []
+    for pid, entry in fresh_entries.items():
+        if pid in inactive_pids or pid in KNOWN_SMURF_PIDS:
+            continue
+        rec = players_by_pid.get(pid) or {}
+        tot_m = int(rec.get("total_wins") or 0) + int(rec.get("total_losses") or 0)
+        alias_key = str(rec.get("alias") or entry.get("alias") or "").casefold()
+        all_br_candidates.append(
+            (-float(entry.get("skill_points") or 0.0), -int(rec.get("max_elo") or entry.get("max_elo") or 0), -tot_m, alias_key, pid)
+        )
+    for pid in vet_pids:
+        if pid in KNOWN_SMURF_PIDS:
+            continue
+        rec = players_by_pid.get(pid) or {}
+        if _is_smurf_record(pid, rec) or rec.get("inactive_fallback"):
+            continue
+        lmd = int(rec.get("last_match_date") or 0)
+        sp_vet = float(rec.get("skill_points") or 0.0)
+        if lmd < active_cutoff_30d or sp_vet <= 0 or sp_vet > MAX_SP_VALUE:
+            continue
+        tot_m = int(rec.get("total_matches") or (int(rec.get("total_wins") or 0) + int(rec.get("total_losses") or 0)))
+        alias_key = str(rec.get("alias") or "").casefold()
+        all_br_candidates.append((-sp_vet, -int(rec.get("max_elo") or 0), -tot_m, alias_key, pid))
+    all_br_candidates.sort()
+    all_br_active_ranks: dict[int, int] = {
+        row[4]: idx + 1 for idx, row in enumerate(all_br_candidates)
+    }
+
     payload = build_community_deltas_payload(
         existing_doc=existing_doc,
         fresh_stats=fresh_entries,
@@ -1069,6 +1154,7 @@ def sync_community_deltas(base_dir: Path, *, now_ts: int | None = None) -> dict[
         team_n_by_pid=team_n_by_pid,
         inactive_pids=inactive_pids,
         exclude_pids=excluded_from_output,
+        all_br_active_ranks=all_br_active_ranks,
     )
     atomic_write_text(
         out_path,

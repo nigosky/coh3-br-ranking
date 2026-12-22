@@ -188,6 +188,42 @@ class TestCommunityDeltas(unittest.TestCase):
         self.assertEqual(d3_b["by_profile_id"]["100"][2], 35)
         self.assertIn("300", d3_b["by_profile_id"])
 
+        # Ranking geral Todos BR: primeira coleta inicializa baseline igual (zero seta falsa) e gira no dia seguinte
+        r_day1 = build_community_deltas_payload(
+            existing_doc=d3_b,
+            fresh_stats={100: (1685.5, {"1v1": 1100, "2v2": 1423})},
+            now_ts=day3_ts,
+            team_n_by_pid={100: 14},
+            inactive_pids=set(),
+            all_br_active_ranks={100: 61, 200: 60},
+        )
+        self.assertEqual(r_day1["all_br_rank_by_pid"], {"100": 61, "200": 60})
+        self.assertEqual(r_day1["all_br_rank_baseline_by_pid"], {"100": 61, "200": 60})
+
+        r_day2 = build_community_deltas_payload(
+            existing_doc=r_day1,
+            fresh_stats={100: (1700.0, {"1v1": 1120, "2v2": 1423})},
+            now_ts=day3_ts + 86400,
+            team_n_by_pid={100: 14},
+            inactive_pids=set(),
+            all_br_active_ranks={100: 59, 200: 60},
+        )
+        self.assertEqual(r_day2["all_br_rank_by_pid"], {"100": 59, "200": 60})
+        self.assertEqual(r_day2["all_br_rank_baseline_by_pid"], {"100": 61, "200": 60})
+        self.assertEqual(r_day2["rank_baseline_date_brt"], r_day1["date_brt"])
+
+        # Reexecução no mesmo dia preserva a baseline de rank
+        r_day2_same = build_community_deltas_payload(
+            existing_doc=r_day2,
+            fresh_stats={100: (1705.0, {"1v1": 1125, "2v2": 1423})},
+            now_ts=day3_ts + 86400 + 3600,
+            team_n_by_pid={100: 14},
+            inactive_pids=set(),
+            all_br_active_ranks={100: 58, 200: 60},
+        )
+        self.assertEqual(r_day2_same["all_br_rank_by_pid"], {"100": 58, "200": 60})
+        self.assertEqual(r_day2_same["all_br_rank_baseline_by_pid"], {"100": 61, "200": 60})
+
     def test_extract_history_anticarry_bundle_and_incremental_selection(self) -> None:
         match_2v2 = {
             "id": 9001,
