@@ -52,7 +52,7 @@ jobs:
           set -euo pipefail
           # Backup agendado no mesmo dia BRT sai cedo se ja foi atualizado hoje com Anti-Carry v4
           if [ "${EVENT_NAME}" = "schedule" ] && [ -f community_sp_deltas_br.json ]; then
-            ALREADY_DONE="$(python3 -c 'import json; from datetime import datetime, timedelta, timezone; from pathlib import Path; d=json.loads(Path("community_sp_deltas_br.json").read_text(encoding="utf-8-sig")); today=datetime.now(timezone(timedelta(hours=-3))).strftime("%Y-%m-%d"); print("true" if d.get("date_brt") == today and d.get("anti_carry_version") == "v4_shared_anticarry" else "false")')"
+            ALREADY_DONE="$(python3 -c 'import json; from datetime import datetime, timedelta, timezone; from pathlib import Path; d=json.loads(Path("community_sp_deltas_br.json").read_text(encoding="utf-8-sig")); today=datetime.now(timezone(timedelta(hours=-3))).strftime("%Y-%m-%d"); print("true" if d.get("date_brt") == today and d.get("anti_carry_version") == "v4_shared_anticarry" and d.get("coverage") == "all_br_active_and_dormant_live_relic" else "false")')"
             if [ "${ALREADY_DONE}" = "true" ]; then
               echo "Deltas comunitarios (Anti-Carry v4) ja atualizados hoje (BRT); encerrando backup idempotente."
               exit 0

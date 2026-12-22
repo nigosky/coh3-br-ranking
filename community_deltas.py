@@ -7,7 +7,6 @@ import concurrent.futures
 import contextlib
 import json
 import logging
-import re
 import sqlite3
 import sys
 import time
@@ -65,13 +64,9 @@ MAX_ELO_VALUE = 3500
 MAX_TEAM_ROWS_PER_PLAYER = 40
 MAX_2V2_PAIRS_PER_PLAYER = 50
 ACTIVE_CACHE_REFRESH_SEC = 7 * 86400
-MAX_HISTORY_FETCHES_PER_RUN = 1000
+MAX_HISTORY_FETCHES_PER_RUN = 1200
 MAX_RELIC_RECENT_BYTES = 2 * 1024 * 1024
-
-ALLOWED_RADAR_HOSTS: frozenset[str] = frozenset({"raw.githubusercontent.com"})
-RADAR_RELIC_STATS_URL = "https://raw.githubusercontent.com/nigosky/coh3-br-lobby-radar/main/radar_relic_stats.json"
-RADAR_RELIC_STATS_PATH_RE = re.compile(r"^/nigosky/coh3-br-lobby-radar/main/radar_relic_stats\.json$")
-MAX_RELIC_STATS_BYTES = 12 * 1024 * 1024
+COVERAGE_TAG = "all_br_active_and_dormant_live_relic"
 
 _RELIC_HISTORY_LIMITER = RateLimiter(min_interval_sec=0.12)
 
@@ -212,32 +207,49 @@ def select_target_community_players(
     return targets
 
 
-def _fetch_remote_radar_relic_stats() -> dict[str, Any] | None:
-    validate_https_endpoint(
-        RADAR_RELIC_STATS_URL,
-        ALLOWED_RADAR_HOSTS,
-        path_prefix="/nigosky/",
-        path_regex=RADAR_RELIC_STATS_PATH_RE,
-    )
-    opener = get_thread_no_redirect_https_opener()
-    last_exc: Exception | None = None
-    for attempt in range(1, 4):
-        try:
-            req = urllib.request.Request(
-                RADAR_RELIC_STATS_URL,
-                headers={"User-Agent": "CoH3-Brasil-Ranking/1.0", "Accept": "application/json"},
-            )
-            with opener.open(req, timeout=25) as resp:
-                raw = read_bounded_http_body(resp, MAX_RELIC_STATS_BYTES)
-            parsed = json.loads(raw.decode("utf-8-sig"))
-            return parsed if isinstance(parsed, dict) else None
-        except Exception as exc:
-            last_exc = exc
-            if attempt < 3:
-                time.sleep(attempt * 2)
-    if last_exc is not None:
-        logger.warning("Falha ao baixar radar_relic_stats.json: %s", redact_secrets(last_exc))
-    return None
+def select_dormant_candidate_players(
+    comm_doc: dict[str, Any],
+    *,
+    exclude_pids: set[int] | None = None,
+    existing_pids: set[int] | None = None,
+) -> list[dict[str, Any]]:
+    """Seleciona todos os jogadores BR inativos/dormentes com potencial de fila calibrada (>=10 jogos ou ELO>0)."""
+    excluded = exclude_pids or set()
+    known = existing_pids or set()
+    seen: set[int] = set()
+    targets: list[dict[str, Any]] = []
+
+    for bucket_name in ("players", "dormant_players"):
+        bucket = comm_doc.get(bucket_name)
+        entries = (
+            bucket.values()
+            if isinstance(bucket, dict)
+            else (bucket if isinstance(bucket, list) else [])
+        )
+        for row in entries:
+            if not isinstance(row, dict):
+                continue
+            try:
+                pid = int(row.get("profile_id") or 0)
+            except (TypeError, ValueError):
+                continue
+            if pid <= 0 or pid in excluded or pid in seen:
+                continue
+            if _is_smurf_record(pid, row) or is_excluded_suspected_foreign_pid(pid):
+                continue
+            max_elo = int(row.get("max_elo") or 0)
+            total_matches = int(row.get("total_matches") or 0)
+            if bucket_name != "players" and max_elo <= 0 and total_matches < UNIFIED_MIN_GAMES_PER_QUEUE and pid not in known:
+                continue
+            sid = extract_steam_id(row.get("steam_id"))
+            seen.add(pid)
+            target: dict[str, Any] = {"profile_id": pid}
+            if sid:
+                target["steam_id"] = sid
+            targets.append(target)
+
+    targets.sort(key=lambda x: int(x["profile_id"]))
+    return targets
 
 
 def _normalize_relic_player(pid: int, raw: dict[str, Any]) -> dict[str, Any]:
@@ -712,6 +724,7 @@ def build_community_deltas_payload(
         "baseline_updated_at": int(baseline_updated_at),
         "baseline_date_brt": baseline_date_brt,
         "anti_carry_version": ANTI_CARRY_VERSION,
+        "coverage": COVERAGE_TAG,
         "anti_carry_adjusted_count": ac_adjusted_cnt,
         "telemetry_covered_count": telemetry_cnt,
         "active_tracked": active_tracked,
@@ -805,46 +818,54 @@ def sync_community_deltas(base_dir: Path, *, now_ts: int | None = None) -> dict[
     comm_doc = _fetch_remote_br_community()
     if not isinstance(comm_doc, dict):
         raise RuntimeError("Não foi possível baixar br_community.json do Radar.")
-    radar_relic_doc = _fetch_remote_radar_relic_stats()
 
     vet_pids, vet_records = _load_veterano_pids_and_records(base_dir)
     players_by_pid: dict[int, dict[str, Any]] = dict(vet_records)
 
-    # 1) Base completa da comunidade (ativos + inativos) vinda de radar_relic_stats.json
-    if isinstance(radar_relic_doc, dict) and isinstance(radar_relic_doc.get("players"), dict):
-        for k, raw in radar_relic_doc["players"].items():
-            if not isinstance(raw, dict):
-                continue
-            try:
-                pid = int(raw.get("profile_id") or k)
-            except (TypeError, ValueError):
-                continue
-            if pid <= 0 or pid in players_by_pid:
-                continue
-            players_by_pid[pid] = _normalize_relic_player(pid, raw)
-
-    # 2) Atualiza ao vivo via Relic API todos os jogadores BR ativos (janela 45d, fora Veteranos)
+    # 1) Atualiza ao vivo via Relic API todos os jogadores BR ativos (janela 45d, fora Veteranos)
     active_targets = select_target_community_players(
         comm_doc,
         now_ts=ref_ts,
         lookback_days=ACTIVE_LOOKBACK_DAYS,
         exclude_pids=vet_pids,
     )
+    active_pid_set = {int(t["profile_id"]) for t in active_targets}
+    existing_pids = {
+        int(k)
+        for k in ((existing_doc or {}).get("by_profile_id") or {}).keys()
+        if str(k).isdigit()
+    }
+    # 2) Consulta ao vivo todos os dormentes/inativos com potencial de calibração (sem depender de snapshot 404)
+    dormant_targets = select_dormant_candidate_players(
+        comm_doc,
+        exclude_pids=vet_pids | active_pid_set,
+        existing_pids=existing_pids,
+    )
     logger.info(
-        "Consultando Relic API para %d jogadores BR ativos (janela %dd, excluindo %d Veteranos).",
+        "Consultando Relic API ao vivo: %d ativos (<=%dd) + %d dormentes candidatos (excluindo %d Veteranos).",
         len(active_targets),
         ACTIVE_LOOKBACK_DAYS,
+        len(dormant_targets),
         len(vet_pids),
     )
 
     client = RelicRankingClient(min_interval_sec=0.14, timeout_sec=15.0)
-    fetched_list = fetch_custom_players_stats(client, active_targets)
-    if active_targets and len(fetched_list) < max(10, int(len(active_targets) * 0.15)):
+    fetched_active = fetch_custom_players_stats(client, active_targets)
+    if active_targets and len(fetched_active) < max(10, int(len(active_targets) * 0.15)):
         raise RuntimeError(
-            f"Retorno insuficiente da Relic API ({len(fetched_list)} de {len(active_targets)} ativos)."
+            f"Retorno insuficiente da Relic API ({len(fetched_active)} de {len(active_targets)} ativos)."
         )
 
-    for st in fetched_list:
+    fetched_dormant = fetch_custom_players_stats(client, dormant_targets) if dormant_targets else []
+    logger.info(
+        "Relic API getPersonalStat: %d/%d ativos, %d/%d dormentes retornados.",
+        len(fetched_active),
+        len(active_targets),
+        len(fetched_dormant),
+        len(dormant_targets),
+    )
+
+    for st in (*fetched_active, *fetched_dormant):
         pid = int(st.get("profile_id") or 0)
         if pid <= 0 or pid in vet_pids:
             continue

@@ -11,6 +11,7 @@ from community_deltas import (
     build_community_deltas_payload,
     compute_player_mode_elos_and_sp,
     extract_history_anticarry_bundle,
+    select_dormant_candidate_players,
     select_target_community_players,
 )
 
@@ -46,6 +47,23 @@ class TestCommunityDeltas(unittest.TestCase):
         }
         targets = select_target_community_players(comm, now_ts=now_ts, lookback_days=45, exclude_pids={200})
         self.assertEqual([t["profile_id"] for t in targets], [100, 300])
+
+    def test_select_dormant_candidate_players_captures_all_potential_calibrated(self) -> None:
+        comm = {
+            "players": {
+                "50": {"profile_id": 50, "steam_id": "76561198000000050", "max_elo": 0, "total_matches": 2},
+            },
+            "dormant_players": {
+                "100": {"profile_id": 100, "steam_id": "76561198000000100", "max_elo": 1200, "total_matches": 0},
+                "200": {"profile_id": 200, "steam_id": "76561198000000200", "max_elo": 0, "total_matches": 15},
+                "300": {"profile_id": 300, "steam_id": "76561198000000300", "max_elo": 0, "total_matches": 3},
+                "400": {"profile_id": 400, "steam_id": "76561198000000400", "max_elo": 0, "total_matches": 0},
+                "1297821": {"profile_id": 1297821, "steam_id": "76561198000000999", "max_elo": 1800, "total_matches": 50},
+            },
+        }
+        # 400 já estava rastreado; 300 não tem potencial; 1297821 é smurf
+        targets = select_dormant_candidate_players(comm, exclude_pids=set(), existing_pids={400})
+        self.assertEqual([t["profile_id"] for t in targets], [50, 100, 200, 400])
 
     def test_build_community_deltas_payload_v4_rotation_and_migration_guard(self) -> None:
         day1_ts = 1_797_827_600  # 2026-12-21 BRT
