@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -614,6 +615,38 @@ class TestUnifiedSkillPointsRules(unittest.TestCase):
             self.assertEqual(top_row["anchor_mode"], "1v1")
             self.assertEqual(top_row["elo_1v1"], "1600")
             self.assertEqual(top_row["elo_2v2"], "1400")
+
+    def test_export_unified_skill_ranking_tracks_daily_deltas_and_preserves_same_day(self) -> None:
+        base_ranking = compute_unified_skill_ranking(self._sample_players(), custom_ids={101, 102}, only_custom=True)
+        prev_day_ts = int(time.time()) - 2 * 86400
+        with tempfile.TemporaryDirectory() as td:
+            jpath = Path(td) / "unified.json"
+            cpath = Path(td) / "unified.csv"
+            seed = {
+                "updated_at": prev_day_ts,
+                "rankings": [
+                    {"profile_id": 101, "skill_points": base_ranking[0]["skill_points"] - 12.0, "br_rank": 2},
+                    {"profile_id": 102, "skill_points": base_ranking[1]["skill_points"] + 5.0, "br_rank": 1},
+                ],
+            }
+            jpath.write_text(json.dumps(seed), encoding="utf-8")
+
+            export_unified_skill_ranking(base_ranking, jpath, cpath, custom_players=[{"profile_id": 101}, {"profile_id": 102}])
+            doc1 = json.loads(jpath.read_text(encoding="utf-8"))
+            self.assertEqual(doc1["delta_baseline_updated_at"], prev_day_ts)
+            p101 = next(r for r in doc1["rankings"] if r["profile_id"] == 101)
+            p102 = next(r for r in doc1["rankings"] if r["profile_id"] == 102)
+            self.assertEqual(p101["sp_delta"], 12.0)
+            self.assertEqual(p101["rank_delta"], 1)
+            self.assertEqual(p102["sp_delta"], -5.0)
+            self.assertEqual(p102["rank_delta"], -1)
+
+            # Segunda execução no mesmo dia BRT preserva a mesma base diária
+            export_unified_skill_ranking(base_ranking, jpath, cpath, custom_players=[{"profile_id": 101}, {"profile_id": 102}])
+            doc2 = json.loads(jpath.read_text(encoding="utf-8"))
+            self.assertEqual(doc2["delta_baseline_updated_at"], prev_day_ts)
+            p101_again = next(r for r in doc2["rankings"] if r["profile_id"] == 101)
+            self.assertEqual(p101_again["sp_delta"], 12.0)
 
     def test_digests_are_deterministic_and_sensitive(self) -> None:
         r1 = compute_unified_skill_ranking(self._sample_players(), custom_ids={101, 102, 103}, only_custom=True)

@@ -11,6 +11,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -749,6 +750,71 @@ def export_players_files(players: list[dict[str, Any]], json_path: Path, csv_pat
     atomic_write_text(csv_path, csv_buf.getvalue())
 
 
+_BRT_TZ = timezone(timedelta(hours=-3))
+
+
+def _brt_date_str(ts: int) -> str:
+    if ts <= 0:
+        return ""
+    return datetime.fromtimestamp(int(ts), tz=_BRT_TZ).strftime("%Y-%m-%d")
+
+
+def _load_daily_delta_baseline(
+    json_path: Path,
+    now_ts: int,
+) -> tuple[int, str, dict[int, tuple[float, int]]]:
+    """Carrega a referência do dia anterior (BRT) para calcular sp_delta e rank_delta.
+
+    - Se o arquivo existente for de um dia BRT anterior, promove-o como nova base.
+    - Se já foi atualizado hoje (execução manual/backup no mesmo dia BRT), preserva
+      a base já gravada para não zerar as setas do dia.
+    """
+    if not json_path.is_file():
+        return 0, "", {}
+    try:
+        prev_doc = json.loads(json_path.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return 0, "", {}
+    if not isinstance(prev_doc, dict):
+        return 0, "", {}
+
+    prev_updated_at = int(prev_doc.get("updated_at") or 0)
+    today_brt = _brt_date_str(now_ts)
+    prev_brt = _brt_date_str(prev_updated_at)
+    prev_rows = prev_doc.get("rankings")
+    if not isinstance(prev_rows, list):
+        return 0, "", {}
+
+    baseline: dict[int, tuple[float, int]] = {}
+    if prev_brt and prev_brt != today_brt:
+        for row in prev_rows:
+            if not isinstance(row, dict):
+                continue
+            try:
+                pid = int(row["profile_id"])
+                sp = float(row["skill_points"])
+                rk = int(row.get("br_rank") or 0)
+            except (KeyError, TypeError, ValueError):
+                continue
+            baseline[pid] = (round(sp, 1), rk)
+        return prev_updated_at, prev_brt, baseline
+
+    # Mesmo dia BRT: preserva a base anterior já registrada
+    saved_updated_at = int(prev_doc.get("delta_baseline_updated_at") or 0)
+    saved_date_brt = str(prev_doc.get("delta_baseline_date_brt") or "")
+    for row in prev_rows:
+        if not isinstance(row, dict) or row.get("prev_skill_points") is None:
+            continue
+        try:
+            pid = int(row["profile_id"])
+            sp = float(row["prev_skill_points"])
+            rk = int(row.get("prev_br_rank") or 0)
+        except (KeyError, TypeError, ValueError):
+            continue
+        baseline[pid] = (round(sp, 1), rk)
+    return saved_updated_at, saved_date_brt, baseline
+
+
 def export_unified_skill_ranking(
     entries: list[dict[str, Any]],
     json_path: Path,
@@ -758,6 +824,9 @@ def export_unified_skill_ranking(
     min_games: int = UNIFIED_MIN_GAMES_PER_QUEUE,
 ) -> list[dict[str, Any]]:
     """Exporta atomicamente o Ranking Unificado BR (Skill Points) em JSON e CSV."""
+    now_ts = int(time.time())
+    baseline_updated_at, baseline_date_brt, baseline_map = _load_daily_delta_baseline(json_path, now_ts)
+
     custom_ids = {int(cp["profile_id"]) for cp in (custom_players or []) if int(cp.get("profile_id", 0)) > 0}
     custom_sids = {str(cp.get("steam_id") or "") for cp in (custom_players or []) if cp.get("steam_id")}
 
@@ -774,33 +843,43 @@ def export_unified_skill_ranking(
 
     for rank_pos, entry in enumerate(filtered, start=1):
         entry["br_rank"] = rank_pos
+        pid_int = int(entry["profile_id"])
+        prev_info = baseline_map.get(pid_int)
+        if prev_info is not None:
+            prev_sp, prev_rank = prev_info
+            entry["prev_skill_points"] = round(prev_sp, 1)
+            if prev_rank > 0:
+                entry["prev_br_rank"] = int(prev_rank)
+                entry["rank_delta"] = int(prev_rank - rank_pos)
+            entry["sp_delta"] = round(float(entry["skill_points"]) - prev_sp, 1)
 
     active_cnt = sum(1 for e in filtered if not e.get("inactive_fallback"))
     inactive_cnt = len(filtered) - active_cnt
     smurf_cnt = sum(1 for e in filtered if e.get("smurf_of") or e.get("is_smurf"))
     anticarry_cnt = sum(1 for e in filtered if float(e.get("carry_sp_delta") or 0.0) < 0.0)
 
-    json_str = json.dumps(
-        {
-            "updated_at": int(time.time()),
-            "methodology": "unified_skill_points_anchor_plus_secondary_bonus_no_smurf_merge",
-            "anti_carry_version": ANTI_CARRY_VERSION,
-            "anti_carry_adjusted_players": anticarry_cnt,
-            "games_scope": "lifetime_pvp_since_coh3_launch_all_16_queues_per_account",
-            "formula": "max_m(P_m) + 0.15 * sum_{j != anchor} max(0, P_j - 1000); P_m = 1000 + (M_m_eff - 1000) * w_m",
-            "mode_weights": dict(UNIFIED_MODE_WEIGHTS),
-            "base_elo": UNIFIED_BASE_ELO,
-            "secondary_bonus_rate": UNIFIED_SECONDARY_BONUS_RATE,
-            "min_games_per_queue": int(min_games),
-            "total_players": len(filtered),
-            "active_players": active_cnt,
-            "inactive_players": inactive_cnt,
-            "smurf_accounts_count": smurf_cnt,
-            "rankings": filtered,
-        },
-        ensure_ascii=False,
-        indent=2,
-    )
+    payload: dict[str, Any] = {
+        "updated_at": now_ts,
+        "methodology": "unified_skill_points_anchor_plus_secondary_bonus_no_smurf_merge",
+        "anti_carry_version": ANTI_CARRY_VERSION,
+        "anti_carry_adjusted_players": anticarry_cnt,
+        "games_scope": "lifetime_pvp_since_coh3_launch_all_16_queues_per_account",
+        "formula": "max_m(P_m) + 0.15 * sum_{j != anchor} max(0, P_j - 1000); P_m = 1000 + (M_m_eff - 1000) * w_m",
+        "mode_weights": dict(UNIFIED_MODE_WEIGHTS),
+        "base_elo": UNIFIED_BASE_ELO,
+        "secondary_bonus_rate": UNIFIED_SECONDARY_BONUS_RATE,
+        "min_games_per_queue": int(min_games),
+        "total_players": len(filtered),
+        "active_players": active_cnt,
+        "inactive_players": inactive_cnt,
+        "smurf_accounts_count": smurf_cnt,
+    }
+    if baseline_updated_at > 0 and baseline_date_brt:
+        payload["delta_baseline_updated_at"] = baseline_updated_at
+        payload["delta_baseline_date_brt"] = baseline_date_brt
+    payload["rankings"] = filtered
+
+    json_str = json.dumps(payload, ensure_ascii=False, indent=2)
 
     csv_buf = io.StringIO()
     writer = csv.writer(csv_buf, lineterminator="\n")
