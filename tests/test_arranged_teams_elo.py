@@ -264,7 +264,8 @@ class TestArrangedTeamsEloAndRules(unittest.TestCase):
             with cp.open(encoding="utf-8") as fp:
                 rows = list(csv.DictReader(fp))
             self.assertEqual([r["status"] for r in rows], ["ativo", "ativo"])
-            self.assertTrue(rows[1]["player2_alias"].startswith("'="))
+            self.assertTrue(rows[1]["player1_alias"].startswith("'="))
+            self.assertEqual(rows[1]["player2_alias"], "Lem22")
 
     def test_top32_hard_cutoff_excludes_active_teams_beyond_rank_32(self) -> None:
         raw_teams = []
