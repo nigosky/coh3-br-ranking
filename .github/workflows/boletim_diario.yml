@@ -191,7 +191,7 @@ jobs:
           fi
 
       - name: Watchdog cruzado — recuperar Ranking Unificado atrasado se janela BRT pendente
-        if: always() && !cancelled() && github.repository == 'nigosky/coh3-br-ranking' && github.ref == 'refs/heads/main' && inputs.dry_run != true
+        if: success() && github.repository == 'nigosky/coh3-br-ranking' && github.ref == 'refs/heads/main' && inputs.dry_run != true
         env:
           PYTHONDONTWRITEBYTECODE: "1"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -204,9 +204,9 @@ jobs:
           fi
 
           PENDING_RANKING="$(gh api 'repos/nigosky/coh3-br-ranking/actions/workflows/ranking_unificado.yml/runs?per_page=10' \
-            --jq '[.workflow_runs[] | select(.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "pending" or .status == "requested")] | length')"
+            --jq '[.workflow_runs[] | select(.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "pending" or .status == "requested" or (.conclusion == "failure" and (.updated_at | fromdateiso8601) > (now - 1800)))] | length')"
           if [ "${PENDING_RANKING:-0}" -gt 0 ]; then
-            echo "Ja existe ${PENDING_RANKING} execucao do Ranking em fila/andamento; evitando duplicidade."
+            echo "Ja existe ${PENDING_RANKING} execucao do Ranking em fila/andamento ou falha recente (<30m); evitando loop."
             exit 0
           fi
 
