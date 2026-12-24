@@ -1,5 +1,5 @@
 {
-  "updated_at": 1798035738,
+  "updated_at": 1798109925,
   "source": "coh3stats_open_data_daily_incremental",
   "mode": "3v3",
   "methodology": "seed_full_history_plus_daily_open_data_br_or_minority_foreign_gt10_no_smurfs_active_30d",
@@ -562,8 +562,8 @@
       "br_rank": 8,
       "prev_avg_elo": 1175.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 9,
-      "rank_delta": 1
+      "prev_br_rank": 8,
+      "rank_delta": 0
     },
     {
       "pair_key": "337051_1022333_1282592",
@@ -630,8 +630,8 @@
       "br_rank": 9,
       "prev_avg_elo": 1158.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 10,
-      "rank_delta": 1
+      "prev_br_rank": 9,
+      "rank_delta": 0
     },
     {
       "pair_key": "28937_81751_869772",
@@ -699,8 +699,8 @@
       "br_rank": 10,
       "prev_avg_elo": 1153.5,
       "elo_delta": 0.0,
-      "prev_br_rank": 11,
-      "rank_delta": 1
+      "prev_br_rank": 10,
+      "rank_delta": 0
     },
     {
       "pair_key": "337051_944488_1022333",
@@ -767,8 +767,8 @@
       "br_rank": 11,
       "prev_avg_elo": 1146.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 12,
-      "rank_delta": 1
+      "prev_br_rank": 11,
+      "rank_delta": 0
     },
     {
       "pair_key": "944488_1022333_1282592",
@@ -835,8 +835,8 @@
       "br_rank": 12,
       "prev_avg_elo": 1139.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 13,
-      "rank_delta": 1
+      "prev_br_rank": 12,
+      "rank_delta": 0
     },
     {
       "pair_key": "2821_5128_83244",
@@ -903,8 +903,8 @@
       "br_rank": 13,
       "prev_avg_elo": 1130.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 14,
-      "rank_delta": 1
+      "prev_br_rank": 13,
+      "rank_delta": 0
     },
     {
       "pair_key": "4138_5768_648514",
@@ -972,8 +972,8 @@
       "br_rank": 14,
       "prev_avg_elo": 1109.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 15,
-      "rank_delta": 1
+      "prev_br_rank": 14,
+      "rank_delta": 0
     },
     {
       "pair_key": "2821_4005_5128",
@@ -1020,15 +1020,15 @@
       "sides": [
         "allies"
       ],
-      "avg_elo": 1089.0,
+      "avg_elo": 1090.0,
       "axis_elo": null,
-      "allies_elo": 1089,
-      "wins": 49,
+      "allies_elo": 1090,
+      "wins": 52,
       "losses": 45,
-      "total": 94,
-      "ratio": 52.1,
-      "streak": -1,
-      "last_match_date": 1797894438,
+      "total": 97,
+      "ratio": 53.6,
+      "streak": 3,
+      "last_match_date": 1798066895,
       "veteranos_count": 0,
       "has_veterano": false,
       "all_veteranos": false,
@@ -1039,9 +1039,9 @@
       "coh3stats_url": "https://coh3stats.com/players/4005",
       "br_rank": 15,
       "prev_avg_elo": 1089.0,
-      "elo_delta": 0.0,
-      "prev_br_rank": 16,
-      "rank_delta": 1
+      "elo_delta": 1.0,
+      "prev_br_rank": 15,
+      "rank_delta": 0
     },
     {
       "pair_key": "15129_110317_1305454",
@@ -1109,8 +1109,8 @@
       "br_rank": 16,
       "prev_avg_elo": 1079.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 17,
-      "rank_delta": 1
+      "prev_br_rank": 16,
+      "rank_delta": 0
     },
     {
       "pair_key": "13450_27052_677441",
@@ -1178,8 +1178,8 @@
       "br_rank": 17,
       "prev_avg_elo": 1074.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 18,
-      "rank_delta": 1
+      "prev_br_rank": 17,
+      "rank_delta": 0
     },
     {
       "pair_key": "2821_4005_83244",
@@ -1227,15 +1227,15 @@
         "axis",
         "allies"
       ],
-      "avg_elo": 1054.5,
-      "axis_elo": 1022,
+      "avg_elo": 1053.0,
+      "axis_elo": 1019,
       "allies_elo": 1087,
-      "wins": 53,
-      "losses": 43,
-      "total": 96,
-      "ratio": 55.2,
-      "streak": 1,
-      "last_match_date": 1797821079,
+      "wins": 54,
+      "losses": 44,
+      "total": 98,
+      "ratio": 55.1,
+      "streak": -1,
+      "last_match_date": 1798002524,
       "veteranos_count": 0,
       "has_veterano": false,
       "all_veteranos": false,
@@ -1246,9 +1246,9 @@
       "coh3stats_url": "https://coh3stats.com/players/4005",
       "br_rank": 18,
       "prev_avg_elo": 1054.5,
-      "elo_delta": 0.0,
-      "prev_br_rank": 19,
-      "rank_delta": 1
+      "elo_delta": -1.5,
+      "prev_br_rank": 18,
+      "rank_delta": 0
     },
     {
       "pair_key": "4005_5128_83244",
@@ -1315,8 +1315,8 @@
       "br_rank": 19,
       "prev_avg_elo": 1040.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 20,
-      "rank_delta": 1
+      "prev_br_rank": 19,
+      "rank_delta": 0
     },
     {
       "pair_key": "309253_976559_1096289",
@@ -1383,8 +1383,8 @@
       "br_rank": 20,
       "prev_avg_elo": 1012.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 21,
-      "rank_delta": 1
+      "prev_br_rank": 20,
+      "rank_delta": 0
     },
     {
       "pair_key": "24999_26373_739693",
@@ -1452,8 +1452,8 @@
       "br_rank": 21,
       "prev_avg_elo": 1002.5,
       "elo_delta": 0.0,
-      "prev_br_rank": 22,
-      "rank_delta": 1
+      "prev_br_rank": 21,
+      "rank_delta": 0
     },
     {
       "pair_key": "30154_64100_1295461",
@@ -1520,8 +1520,8 @@
       "br_rank": 22,
       "prev_avg_elo": 965.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 23,
-      "rank_delta": 1
+      "prev_br_rank": 22,
+      "rank_delta": 0
     },
     {
       "pair_key": "5128_31992_83244",
@@ -1589,10 +1589,10 @@
       "br_rank": 23,
       "prev_avg_elo": 927.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 24,
-      "rank_delta": 1
+      "prev_br_rank": 23,
+      "rank_delta": 0
     }
   ],
-  "delta_baseline_updated_at": 1797953422,
-  "delta_baseline_date_brt": "2026-12-22"
+  "delta_baseline_updated_at": 1798035738,
+  "delta_baseline_date_brt": "2026-12-23"
 }
