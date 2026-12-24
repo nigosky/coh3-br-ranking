@@ -41,7 +41,7 @@ EXPECTED_JSON_CHECKS: tuple[tuple[str, float, str], ...] = (
     ("times_arranjados_4v4_br.json", 36.0, "updated_at"),
     ("corrida_anual_br_2027.json", 36.0, "updated_at"),
     ("campeoes_battlegroups_br.json", 36.0, "generated_at"),
-    ("boletim_diario_br.json", 36.0, "updated_at"),
+    ("boletim_diario_br.json", 36.0, "generated_at"),
     ("ranking_comebacks_br.json", 36.0, "updated_at"),
     ("vac_bans_br.json", 48.0, "updated_at"),
     ("history_30d_br.json", 36.0, "updated_at"),

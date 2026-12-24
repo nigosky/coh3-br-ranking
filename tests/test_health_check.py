@@ -47,6 +47,9 @@ class TestHealthCheck(unittest.TestCase):
         )
         self.assertFalse(missing["ok"])
         self.assertGreaterEqual(len(EXPECTED_JSON_CHECKS), 12)
+        checks_by_name = {name: ts_field for name, _, ts_field in EXPECTED_JSON_CHECKS}
+        self.assertEqual(checks_by_name.get("boletim_diario_br.json"), "generated_at")
+        self.assertEqual(checks_by_name.get("campeoes_battlegroups_br.json"), "generated_at")
 
 
 if __name__ == "__main__":
