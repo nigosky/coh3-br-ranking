@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T19:22:56.158207+00:00",
+  "generated_at": "2026-12-26T19:41:18.094790+00:00",
   "candidates_evaluated": 104,
   "total_battlegroups": 28,
   "title_tally": [
@@ -5021,11 +5021,11 @@
           "eff_elo": 1349.3,
           "fac_raw_elo": 1587,
           "fac_mode": "4v4",
-          "best_12_elo": 1267,
+          "best_12_elo": 1252,
           "best_12_mode": "2v2",
           "cohdb_rating": 1250,
           "avg_enemy_adj_elo": 1232.3,
-          "days_inactive_fac": 6,
+          "days_inactive_fac": 0,
           "activity_mult": 1.0,
           "carry_mult": 1.0,
           "carry_risk": 0.0,
