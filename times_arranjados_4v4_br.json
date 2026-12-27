@@ -1,5 +1,5 @@
 {
-  "updated_at": 1798292650,
+  "updated_at": 1798368302,
   "source": "coh3stats_open_data_full_history",
   "mode": "4v4",
   "methodology": "full_history_open_data_br_or_minority_foreign_gt10_no_smurfs_active_30d",
@@ -9,8 +9,8 @@
   "min_total_games_with_foreign": 11,
   "max_foreign_players": 1,
   "top_n_limit": 0,
-  "total_teams": 22,
-  "active_teams": 22,
+  "total_teams": 20,
+  "active_teams": 20,
   "veteranos_teams_count": 4,
   "foreign_mixed_teams_count": 0,
   "teams": [
@@ -153,15 +153,15 @@
         "axis",
         "allies"
       ],
-      "avg_elo": 1187.0,
-      "axis_elo": 1224,
+      "avg_elo": 1188.5,
+      "axis_elo": 1227,
       "allies_elo": 1150,
-      "wins": 68,
-      "losses": 49,
-      "total": 117,
-      "ratio": 58.1,
-      "streak": 2,
-      "last_match_date": 1798080468,
+      "wins": 70,
+      "losses": 51,
+      "total": 121,
+      "ratio": 57.9,
+      "streak": -1,
+      "last_match_date": 1798254709,
       "veteranos_count": 2,
       "has_veterano": true,
       "all_veteranos": false,
@@ -172,7 +172,7 @@
       "coh3stats_url": "https://coh3stats.com/players/3895",
       "br_rank": 2,
       "prev_avg_elo": 1187.0,
-      "elo_delta": 0.0,
+      "elo_delta": 1.5,
       "prev_br_rank": 2,
       "rank_delta": 0
     },
@@ -258,86 +258,6 @@
       "rank_delta": 0
     },
     {
-      "pair_key": "2821_4005_5128_31992",
-      "mode": "4v4",
-      "team_ids": {},
-      "players": [
-        {
-          "profile_id": 31992,
-          "steam_id": "76561198060948936",
-          "alias": ".:PacMan:.",
-          "current_alias": ".:PacMan:.",
-          "country": "br",
-          "is_expat": false,
-          "is_foreign": false,
-          "is_veterano": false,
-          "smurf_of": "",
-          "is_smurf": false
-        },
-        {
-          "profile_id": 5128,
-          "steam_id": "76561198047280225",
-          "alias": "rafaeldjx",
-          "current_alias": "rafaeldjx",
-          "country": "br",
-          "is_expat": false,
-          "is_foreign": false,
-          "is_veterano": false,
-          "smurf_of": "",
-          "is_smurf": false
-        },
-        {
-          "profile_id": 2821,
-          "steam_id": "76561198051332729",
-          "alias": "Shark",
-          "current_alias": "Shark",
-          "country": "br",
-          "is_expat": false,
-          "is_foreign": false,
-          "is_veterano": false,
-          "smurf_of": "",
-          "is_smurf": false
-        },
-        {
-          "profile_id": 4005,
-          "steam_id": "76561197999564490",
-          "alias": "JuniorLimaa",
-          "current_alias": "JuniorLimaa",
-          "country": "br",
-          "is_expat": false,
-          "is_foreign": false,
-          "is_veterano": false,
-          "smurf_of": "",
-          "is_smurf": false
-        }
-      ],
-      "sides": [
-        "allies"
-      ],
-      "avg_elo": 1041.0,
-      "axis_elo": null,
-      "allies_elo": 1041,
-      "wins": 31,
-      "losses": 17,
-      "total": 48,
-      "ratio": 64.6,
-      "streak": 1,
-      "last_match_date": 1795747331,
-      "veteranos_count": 0,
-      "has_veterano": false,
-      "all_veteranos": false,
-      "foreign_count": 0,
-      "has_foreign": false,
-      "has_smurf": false,
-      "inactive_fallback": false,
-      "coh3stats_url": "https://coh3stats.com/players/31992",
-      "br_rank": 4,
-      "prev_avg_elo": 1041.0,
-      "elo_delta": 0.0,
-      "prev_br_rank": 4,
-      "rank_delta": 0
-    },
-    {
       "pair_key": "3895_6557_38270_900358",
       "mode": "4v4",
       "team_ids": {},
@@ -412,11 +332,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/900358",
-      "br_rank": 5,
+      "br_rank": 4,
       "prev_avg_elo": 1040.0,
       "elo_delta": 0.0,
       "prev_br_rank": 5,
-      "rank_delta": 0
+      "rank_delta": 1
     },
     {
       "pair_key": "28937_81751_167270_869772",
@@ -493,11 +413,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/81751",
-      "br_rank": 6,
+      "br_rank": 5,
       "prev_avg_elo": 1011.0,
       "elo_delta": 0.0,
       "prev_br_rank": 6,
-      "rank_delta": 0
+      "rank_delta": 1
     },
     {
       "pair_key": "2821_4005_5128_83244",
@@ -573,92 +493,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/83244",
-      "br_rank": 7,
+      "br_rank": 6,
       "prev_avg_elo": 994.0,
       "elo_delta": 0.0,
       "prev_br_rank": 7,
-      "rank_delta": 0
-    },
-    {
-      "pair_key": "2821_5128_31992_83244",
-      "mode": "4v4",
-      "team_ids": {},
-      "players": [
-        {
-          "profile_id": 83244,
-          "steam_id": "76561198064709981",
-          "alias": "PROMETHEUS",
-          "current_alias": "PROMETHEUS",
-          "country": "br",
-          "is_expat": false,
-          "is_foreign": false,
-          "is_veterano": false,
-          "smurf_of": "",
-          "is_smurf": false
-        },
-        {
-          "profile_id": 5128,
-          "steam_id": "76561198047280225",
-          "alias": "rafaeldjx",
-          "current_alias": "rafaeldjx",
-          "country": "br",
-          "is_expat": false,
-          "is_foreign": false,
-          "is_veterano": false,
-          "smurf_of": "",
-          "is_smurf": false
-        },
-        {
-          "profile_id": 2821,
-          "steam_id": "76561198051332729",
-          "alias": "Shark",
-          "current_alias": "Shark",
-          "country": "br",
-          "is_expat": false,
-          "is_foreign": false,
-          "is_veterano": false,
-          "smurf_of": "",
-          "is_smurf": false
-        },
-        {
-          "profile_id": 31992,
-          "steam_id": "76561198060948936",
-          "alias": ".:PacMan:.",
-          "current_alias": ".:PacMan:.",
-          "country": "br",
-          "is_expat": false,
-          "is_foreign": false,
-          "is_veterano": false,
-          "smurf_of": "",
-          "is_smurf": false
-        }
-      ],
-      "sides": [
-        "axis",
-        "allies"
-      ],
-      "avg_elo": 963.0,
-      "axis_elo": 972,
-      "allies_elo": 954,
-      "wins": 10,
-      "losses": 10,
-      "total": 20,
-      "ratio": 50.0,
-      "streak": -1,
-      "last_match_date": 1795744650,
-      "veteranos_count": 0,
-      "has_veterano": false,
-      "all_veteranos": false,
-      "foreign_count": 0,
-      "has_foreign": false,
-      "has_smurf": false,
-      "inactive_fallback": false,
-      "coh3stats_url": "https://coh3stats.com/players/83244",
-      "br_rank": 8,
-      "prev_avg_elo": 963.0,
-      "elo_delta": 0.0,
-      "prev_br_rank": 8,
-      "rank_delta": 0
+      "rank_delta": 1
     },
     {
       "pair_key": "761678_763806_1017708_1456842",
@@ -734,11 +573,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/763806",
-      "br_rank": 9,
+      "br_rank": 7,
       "prev_avg_elo": 917.0,
       "elo_delta": 0.0,
       "prev_br_rank": 9,
-      "rank_delta": 0
+      "rank_delta": 2
     },
     {
       "pair_key": "2834_9799_55399_942083",
@@ -772,8 +611,8 @@
         {
           "profile_id": 942083,
           "steam_id": "76561197990382740",
-          "alias": "Thommy Lippicca",
-          "current_alias": "Thommy Lippicca",
+          "alias": "MAVERICK",
+          "current_alias": "MAVERICK",
           "country": "br",
           "is_expat": false,
           "is_foreign": false,
@@ -814,11 +653,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/2834",
-      "br_rank": 10,
+      "br_rank": 8,
       "prev_avg_elo": 905.0,
       "elo_delta": 0.0,
       "prev_br_rank": 10,
-      "rank_delta": 0
+      "rank_delta": 2
     },
     {
       "pair_key": "2834_83351_821542_942083",
@@ -828,8 +667,8 @@
         {
           "profile_id": 942083,
           "steam_id": "76561197990382740",
-          "alias": "Thommy Lippicca",
-          "current_alias": "Thommy Lippicca",
+          "alias": "MAVERICK",
+          "current_alias": "MAVERICK",
           "country": "br",
           "is_expat": false,
           "is_foreign": false,
@@ -894,11 +733,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/942083",
-      "br_rank": 11,
+      "br_rank": 9,
       "prev_avg_elo": 904.0,
       "elo_delta": 0.0,
       "prev_br_rank": 11,
-      "rank_delta": 0
+      "rank_delta": 2
     },
     {
       "pair_key": "2834_24539_31504_821542",
@@ -974,11 +813,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/2834",
-      "br_rank": 12,
+      "br_rank": 10,
       "prev_avg_elo": 839.0,
       "elo_delta": 0.0,
       "prev_br_rank": 12,
-      "rank_delta": 0
+      "rank_delta": 2
     },
     {
       "pair_key": "9492_15129_110317_1305454",
@@ -1054,11 +893,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/1305454",
-      "br_rank": 13,
+      "br_rank": 11,
       "prev_avg_elo": 799.0,
       "elo_delta": 0.0,
       "prev_br_rank": 13,
-      "rank_delta": 0
+      "rank_delta": 2
     },
     {
       "pair_key": "24539_31504_39939_55399",
@@ -1134,11 +973,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/31504",
-      "br_rank": 14,
+      "br_rank": 12,
       "prev_avg_elo": 778.0,
       "elo_delta": 0.0,
       "prev_br_rank": 14,
-      "rank_delta": 0
+      "rank_delta": 2
     },
     {
       "pair_key": "2834_9799_744908_942083",
@@ -1184,8 +1023,8 @@
         {
           "profile_id": 942083,
           "steam_id": "76561197990382740",
-          "alias": "Thommy Lippicca",
-          "current_alias": "Thommy Lippicca",
+          "alias": "MAVERICK",
+          "current_alias": "MAVERICK",
           "country": "br",
           "is_expat": false,
           "is_foreign": false,
@@ -1214,11 +1053,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/2834",
-      "br_rank": 15,
+      "br_rank": 13,
       "prev_avg_elo": 775.0,
       "elo_delta": 0.0,
       "prev_br_rank": 15,
-      "rank_delta": 0
+      "rank_delta": 2
     },
     {
       "pair_key": "2834_31504_55399_942083",
@@ -1228,8 +1067,8 @@
         {
           "profile_id": 942083,
           "steam_id": "76561197990382740",
-          "alias": "Thommy Lippicca",
-          "current_alias": "Thommy Lippicca",
+          "alias": "MAVERICK",
+          "current_alias": "MAVERICK",
           "country": "br",
           "is_expat": false,
           "is_foreign": false,
@@ -1294,11 +1133,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/942083",
-      "br_rank": 16,
+      "br_rank": 14,
       "prev_avg_elo": 771.0,
       "elo_delta": 0.0,
       "prev_br_rank": 16,
-      "rank_delta": 0
+      "rank_delta": 2
     },
     {
       "pair_key": "2834_9799_24539_1209303",
@@ -1374,11 +1213,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/9799",
-      "br_rank": 17,
+      "br_rank": 15,
       "prev_avg_elo": 770.0,
       "elo_delta": 0.0,
       "prev_br_rank": 17,
-      "rank_delta": 0
+      "rank_delta": 2
     },
     {
       "pair_key": "2834_9799_31504_942083",
@@ -1424,8 +1263,8 @@
         {
           "profile_id": 942083,
           "steam_id": "76561197990382740",
-          "alias": "Thommy Lippicca",
-          "current_alias": "Thommy Lippicca",
+          "alias": "MAVERICK",
+          "current_alias": "MAVERICK",
           "country": "br",
           "is_expat": false,
           "is_foreign": false,
@@ -1454,11 +1293,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/31504",
-      "br_rank": 18,
+      "br_rank": 16,
       "prev_avg_elo": 740.0,
       "elo_delta": 0.0,
       "prev_br_rank": 18,
-      "rank_delta": 0
+      "rank_delta": 2
     },
     {
       "pair_key": "2834_24539_31504_942083",
@@ -1504,8 +1343,8 @@
         {
           "profile_id": 942083,
           "steam_id": "76561197990382740",
-          "alias": "Thommy Lippicca",
-          "current_alias": "Thommy Lippicca",
+          "alias": "MAVERICK",
+          "current_alias": "MAVERICK",
           "country": "br",
           "is_expat": false,
           "is_foreign": false,
@@ -1534,11 +1373,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/2834",
-      "br_rank": 19,
+      "br_rank": 17,
       "prev_avg_elo": 726.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 20,
-      "rank_delta": 1
+      "prev_br_rank": 19,
+      "rank_delta": 2
     },
     {
       "pair_key": "24539_31504_83351_942083",
@@ -1560,8 +1399,8 @@
         {
           "profile_id": 942083,
           "steam_id": "76561197990382740",
-          "alias": "Thommy Lippicca",
-          "current_alias": "Thommy Lippicca",
+          "alias": "MAVERICK",
+          "current_alias": "MAVERICK",
           "country": "br",
           "is_expat": false,
           "is_foreign": false,
@@ -1614,11 +1453,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/83351",
-      "br_rank": 20,
+      "br_rank": 18,
       "prev_avg_elo": 717.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 21,
-      "rank_delta": 1
+      "prev_br_rank": 20,
+      "rank_delta": 2
     },
     {
       "pair_key": "2834_31504_83351_942083",
@@ -1664,8 +1503,8 @@
         {
           "profile_id": 942083,
           "steam_id": "76561197990382740",
-          "alias": "Thommy Lippicca",
-          "current_alias": "Thommy Lippicca",
+          "alias": "MAVERICK",
+          "current_alias": "MAVERICK",
           "country": "br",
           "is_expat": false,
           "is_foreign": false,
@@ -1694,11 +1533,11 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/2834",
-      "br_rank": 21,
+      "br_rank": 19,
       "prev_avg_elo": 698.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 22,
-      "rank_delta": 1
+      "prev_br_rank": 21,
+      "rank_delta": 2
     },
     {
       "pair_key": "2834_9799_663787_942083",
@@ -1708,8 +1547,8 @@
         {
           "profile_id": 942083,
           "steam_id": "76561197990382740",
-          "alias": "Thommy Lippicca",
-          "current_alias": "Thommy Lippicca",
+          "alias": "MAVERICK",
+          "current_alias": "MAVERICK",
           "country": "br",
           "is_expat": false,
           "is_foreign": false,
@@ -1774,13 +1613,13 @@
       "has_smurf": false,
       "inactive_fallback": false,
       "coh3stats_url": "https://coh3stats.com/players/942083",
-      "br_rank": 22,
+      "br_rank": 20,
       "prev_avg_elo": 680.0,
       "elo_delta": 0.0,
-      "prev_br_rank": 23,
-      "rank_delta": 1
+      "prev_br_rank": 22,
+      "rank_delta": 2
     }
   ],
-  "delta_baseline_updated_at": 1798208317,
-  "delta_baseline_date_brt": "2026-12-25"
+  "delta_baseline_updated_at": 1798292650,
+  "delta_baseline_date_brt": "2026-12-26"
 }
