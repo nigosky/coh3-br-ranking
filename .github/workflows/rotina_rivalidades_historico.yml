@@ -1,0 +1,53 @@
+name: Historico Rivalidades BR (2023-presente)
+
+on:
+  schedule:
+    - cron: '40 10 * * *'
+  workflow_dispatch:
+    inputs:
+      max_seconds:
+        description: 'Tempo máximo desta execução (segundos)'
+        required: false
+        default: '480'
+      max_days:
+        description: 'Máximo de dias históricos por execução'
+        required: false
+        default: '240'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: coh3-br-rivalries-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill-rivalries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Executar backfill retroativo (COH3 Stats Open Data)
+        run: |
+          python3 rivalries_backfill.py \
+            --max-seconds "${{ github.event.inputs.max_seconds || '480' }}" \
+            --max-days "${{ github.event.inputs.max_days || '240' }}"
+
+      - name: Publicar historico_rivalidades_br.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add historico_rivalidades_br.json rivalries_backfill_state.json
+          if git diff --cached --quiet; then
+            echo "Sem alterações no histórico de rivalidades."
+            exit 0
+          fi
+          git commit -m "chore(data): atualizar historico_rivalidades_br.json (COH3 Stats Open Data)"
+          git push origin main
