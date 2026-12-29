@@ -1,14 +1,13 @@
-name: CoH3 Brasil — Campeões BR por Battlegroup (Diário JSON + Sábado 12:00 BRT Discord)
+name: CoH3 Brasil — Campeões BR por Battlegroup (Semanal — Sábado 12:00 BRT)
 
 on:
   schedule:
-    # Atualização diária do JSON/CSV às 01:19 BRT (04:19 UTC) + janela oficial semanal de sábado 12:00 BRT no Discord:
-    - cron: '19 4 * * *'
+    # Atualização semanal ÚNICA aos sábados (guard idempotente garante 1 execução por semana):
     # Principal semanal (~12:05 BRT = 15:05 UTC)
     - cron: '5 15 * * 6'
-    # Backup 1 (~12:39 BRT = 15:39 UTC)
+    # Backup 1 (~12:39 BRT = 15:39 UTC — só roda se o principal falhar/não disparar)
     - cron: '39 15 * * 6'
-    # Backup 2 (~14:19 BRT = 17:19 UTC)
+    # Backup 2 (~14:19 BRT = 17:19 UTC — só roda se os anteriores falharem)
     - cron: '19 17 * * 6'
   workflow_dispatch:
     inputs:
@@ -58,7 +57,7 @@ jobs:
           ref: ${{ github.ref_name }}
           fetch-depth: 0
 
-      - name: Checagem idempotente de janela semanal BRT (Discord Sábado 12:00) + modo diário JSON
+      - name: Checagem idempotente de janela semanal BRT (Sábado 12:00 — execução única)
         id: guard
         env:
           PYTHONDONTWRITEBYTECODE: "1"
@@ -72,9 +71,9 @@ jobs:
               echo "should_run=true" >> "${GITHUB_OUTPUT}"
               echo "run_mode=publish" >> "${GITHUB_OUTPUT}"
             else
-              echo "should_run=true" >> "${GITHUB_OUTPUT}"
-              echo "run_mode=daily_json" >> "${GITHUB_OUTPUT}"
-              echo "Fora da janela semanal do Discord (Sabado 12:00 BRT): atualizando campeoes_battlegroups_br.json em modo diario (--dry-run)."
+              echo "should_run=false" >> "${GITHUB_OUTPUT}"
+              echo "run_mode=skip" >> "${GITHUB_OUTPUT}"
+              echo "Atualizacao semanal de Battlegroups ja concluida neste sabado (ou fora da janela de sabado): pulando."
             fi
           else
             echo "should_run=true" >> "${GITHUB_OUTPUT}"
