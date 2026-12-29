@@ -57,17 +57,19 @@ def _load_br_profile_ids(base_dir: Path) -> tuple[set[int], dict[int, str]]:
     br_pids: set[int] = set()
     aliases: dict[int, str] = {}
 
-    for pid, meta in CORE_BR_ROSTER.items():
-        if pid in KNOWN_SMURF_PIDS:
+    for row in CORE_BR_ROSTER:
+        pid = int(row.get("profile_id") or 0)
+        if pid <= 0 or pid in KNOWN_SMURF_PIDS:
             continue
-        br_pids.add(int(pid))
-        aliases[int(pid)] = strip_unsafe_chars(str(meta.get("alias") or f"#{pid}"))
+        br_pids.add(pid)
+        aliases[pid] = strip_unsafe_chars(str(row.get("alias") or f"#{pid}"))
 
-    for pid, alias in MANUAL_OTHER_BR_ALIASES.items():
-        if pid in KNOWN_SMURF_PIDS or is_excluded_suspected_foreign_pid(pid):
+    for row in MANUAL_OTHER_BR_ALIASES:
+        pid = int(row.get("profile_id") or 0)
+        if pid <= 0 or pid in KNOWN_SMURF_PIDS or is_excluded_suspected_foreign_pid(pid):
             continue
-        br_pids.add(int(pid))
-        aliases.setdefault(int(pid), strip_unsafe_chars(str(alias)))
+        br_pids.add(pid)
+        aliases.setdefault(pid, strip_unsafe_chars(str(row.get("alias") or f"#{pid}")))
 
     uni = _load_json(base_dir / "ranking_unificado_br.json", {})
     for row in uni.get("rankings", []):
@@ -80,13 +82,25 @@ def _load_br_profile_ids(base_dir: Path) -> tuple[set[int], dict[int, str]]:
             aliases[pid] = alias
 
     try:
-        remote_br = _fetch_remote_br_community()
-        for entry in remote_br:
+        comm_doc = _fetch_remote_br_community()
+        raw_groups = []
+        if isinstance(comm_doc, dict):
+            for key in ("players", "dormant_players"):
+                grp = comm_doc.get(key)
+                if isinstance(grp, list):
+                    raw_groups.extend(grp)
+                elif isinstance(grp, dict):
+                    raw_groups.extend(grp.values())
+        elif isinstance(comm_doc, list):
+            raw_groups.extend(comm_doc)
+        for entry in raw_groups:
+            if not isinstance(entry, dict):
+                continue
             pid = int(entry.get("profile_id") or 0)
             if pid <= 0 or pid in KNOWN_SMURF_PIDS or is_excluded_suspected_foreign_pid(pid):
                 continue
             br_pids.add(pid)
-            alias = strip_unsafe_chars(str(entry.get("alias") or ""))
+            alias = strip_unsafe_chars(str(entry.get("alias") or entry.get("current_alias") or ""))
             if alias and pid not in aliases:
                 aliases[pid] = alias
     except Exception as exc:
