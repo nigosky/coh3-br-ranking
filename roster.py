@@ -197,7 +197,7 @@ FALLBACK_CORE_BR_ROSTER: list[dict[str, Any]] = [dict(row) for row in CORE_BR_RO
 # NUNCA entram em CORE_BR_ROSTER nem no Ranking Unificado BR!
 MANUAL_OTHER_BR_ALIASES: list[dict[str, Any]] = [
     {"profile_id": 16867, "steam_id": "76561198874381986", "original_alias": "Golden Cobra", "known_aliases": ["COHBRAMACHINE", "Golden Cobra"]},
-    {"profile_id": 19747, "steam_id": "76561198058548575", "original_alias": "twitch.tv/luck22ai"},
+    {"profile_id": 19747, "steam_id": "76561198058548575", "original_alias": "Luck22ai", "known_aliases": ["Luck22ai", "twitch.tv/luck22ai"]},
     {"profile_id": 28937, "steam_id": "76561198089948995", "original_alias": "Mjr Bruno"},
     {"profile_id": 81751, "steam_id": "76561198080023560", "original_alias": "Razi"},
     {"profile_id": 3895, "steam_id": "76561198054318813", "original_alias": "Liquid"},
