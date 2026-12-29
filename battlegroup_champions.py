@@ -1361,6 +1361,9 @@ def compute_battlegroup_champions(
 
             fac_last_ts = int((p.get("fac_last_match_ts") or {}).get(fac) or 0)
             glob_last_ts = int(p.get("global_last_match_ts") or 0)
+            # Regra oficial: jogadores inativos (>30 dias sem partida no CoH3) não disputam cinturões BG
+            if glob_last_ts <= 0 or (float(now_ts) - float(glob_last_ts)) > (30.0 * 86400.0):
+                continue
             activity_mult, days_inactive = _compute_activity_multiplier(fac_last_ts, glob_last_ts, now_ts=now_ts)
 
             # 2) Métricas Automatch ponderadas por modo com shrinkage bayesiano por facção
